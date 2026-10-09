@@ -77,6 +77,7 @@ export async function sammle(bot: Bot, material: Material, menge: number, abbruc
       if (abbruch.abgebrochen) return { art: 'abgebrochen', anzahl: gesammelt() }
       protokoll(`Sammeln: ${block.position} klappt nicht (${fehler instanceof Error ? fehler.message : fehler}), überspringe`)
       unerreichbar.add(block.position.toString())
+      if (art.nurBaeume) unerreichbar.add(saeule(block.position)) // sonst kommt gleich der Stamm darüber dran
     }
   }
   return { art: 'fertig', anzahl: gesammelt() }
@@ -119,6 +120,7 @@ function istNatuerlichesBlatt(b: Block) {
 async function faelleSaeule(bot: Bot, stamm: Block, x: number, boden: number, z: number, art: MaterialArt,
   abbruch: Abbruch, protokoll: (text: string) => void) {
   await zumStamm(bot, x, boden, z, abbruch, protokoll)
+  let abgebaut = 0
   for (let y = boden; y < boden + 16; y++) {
     if (abbruch.abgebrochen) return
     const block = bot.blockAt(new Vec3(x, y, z))
@@ -131,10 +133,13 @@ async function faelleSaeule(bot: Bot, stamm: Block, x: number, boden: number, z:
       await mitZeitlimit(bot.pathfinder.goto(new goals.GoalBlock(x, boden, z)), ZEITLIMIT_PRO_BLOCK_MS)
     }
     if (!inReichweite(bot, block)) {
+      // Kein einziger Stamm erreicht: Der Baum ist von hier aus unerreichbar, nicht nur oben zu hoch
+      if (abgebaut === 0) throw new Error(`Stamm bei ${block.position} nicht erreichbar`)
       protokoll(`Sammeln: Stamm bei ${block.position} ist zu hoch, lasse ihn stehen`)
       break
     }
     await mitZeitlimit(baueAb(bot, block, art, false), ZEITLIMIT_PRO_BLOCK_MS)
+    abgebaut++
   }
   if (abbruch.abgebrochen) return
   // In die freie Stammsäule treten: dort landen die meisten Stämme
@@ -146,7 +151,12 @@ async function faelleSaeule(bot: Bot, stamm: Block, x: number, boden: number, z:
 async function zumStamm(bot: Bot, x: number, y: number, z: number, abbruch: Abbruch, protokoll: (text: string) => void) {
   for (let versuch = 1; ; versuch++) {
     try {
-      return await mitZeitlimit(bot.pathfinder.goto(new goals.GoalGetToBlock(x, y, z)), ZEITLIMIT_PRO_BLOCK_MS)
+      const ziel = new goals.GoalGetToBlock(x, y, z)
+      await mitZeitlimit(bot.pathfinder.goto(ziel), ZEITLIMIT_PRO_BLOCK_MS)
+      // goto meldet „kein Weg“ mit 0 Schritten als Erfolg (mineflayer-pathfinder): selbst nachsehen
+      const hier = bot.entity.position.floored() as unknown as Parameters<typeof ziel.isEnd>[0] // isEnd liest nur x, y, z
+      if (!ziel.isEnd(hier)) throw new Error('kein Weg zum Stamm')
+      return
     } catch (fehler) {
       halteAn(bot, abbruch)
       if (versuch >= 2 || abbruch.abgebrochen) throw fehler
@@ -162,6 +172,11 @@ function inReichweite(bot: Bot, block: Block) {
   return augen.distanceTo(block.position.offset(0.5, 0.5, 0.5)) <= REICHWEITE
 }
 
+/** Schlüssel für eine ganze Stammsäule: Ist ein Baum unerreichbar, sind es auch seine oberen Stämme. */
+function saeule(pos: Vec3) {
+  return `säule ${pos.x}/${pos.z}`
+}
+
 function naechsterBlock(bot: Bot, art: MaterialArt, unerreichbar: Set<string>): Block | null {
   const positionen = bot.findBlocks({
     matching: b => art.block(b.name),
@@ -169,7 +184,7 @@ function naechsterBlock(bot: Bot, art: MaterialArt, unerreichbar: Set<string>): 
     count: 200,
   })
   for (const pos of positionen) { // nach Entfernung sortiert
-    if (unerreichbar.has(pos.toString())) continue
+    if (unerreichbar.has(pos.toString()) || (art.nurBaeume && unerreichbar.has(saeule(pos)))) continue
     const block = bot.blockAt(pos)
     if (!block) continue
     if (art.nurBaeume && !istNatuerlicherBaum(bot, block)) continue
