@@ -132,11 +132,17 @@ export async function stelleAuf(bot: Bot, name: string, protokoll: (text: string
     .sort((a, b) => abstandZuAnderen(b) - abstandZuAnderen(a))
   const frei = (platz: Vec3) => {
     const unten = bot.blockAt(platz.offset(0, -1, 0))
-    return bot.blockAt(platz)?.name === 'air' && unten?.boundingBox === 'block' && !warumNichtPlatzieren(bot, platz)
+    return bot.blockAt(platz)?.name === 'air' && unten?.boundingBox === 'block' && !imWeg(bot, platz) && !warumNichtPlatzieren(bot, platz)
   }
+  // Lehnt der Server ab (z. B. weil Bernard sich inzwischen bewegt hat), kommt der nächste Platz dran
   const setze = async (platz: Vec3) => {
-    await bot.equip(item, 'hand')
-    await platziere(bot, bot.blockAt(platz.offset(0, -1, 0))!, new Vec3(0, 1, 0))
+    try {
+      await bot.equip(item, 'hand')
+      await platziere(bot, bot.blockAt(platz.offset(0, -1, 0))!, new Vec3(0, 1, 0))
+    } catch (fehler) {
+      protokoll(`Aufstellen: ${name} bei ${platz} klappt nicht (${fehler instanceof Error ? fehler.message : fehler})`)
+      return null
+    }
     const gesetzt = bot.blockAt(platz)
     return gesetzt?.name === name ? gesetzt : null
   }
@@ -157,6 +163,10 @@ export async function stelleAuf(bot: Bot, name: string, protokoll: (text: string
     const umgebung = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]].map(([dx, dy, dz]) => bot.blockAt(platz.offset(dx, dy, dz))?.name ?? '')
     return umgebung.some(n => FLUESSIG.has(n)) ? null : block
   }
+  // Die Abbauzeit rechnet mineflayer mit dem, was Bernard in der Hand hält: ohne Spitzhacke dauert
+  // Stein 7,5 s und keine Nische käme infrage
+  const spitzhacke = bot.inventory.items().find(i => i.name.endsWith('_pickaxe'))
+  if (spitzhacke) await bot.equip(spitzhacke, 'hand')
   for (const platz of nachbarn(0, true)) {
     if (bot.blockAt(platz.offset(0, -1, 0))?.boundingBox !== 'block') continue
     const fuss = grabbar(platz)
@@ -169,6 +179,18 @@ export async function stelleAuf(bot: Bot, name: string, protokoll: (text: string
     if (gesetzt) return gesetzt
   }
   return null
+}
+
+/** Halbe Breite und Höhe von Bernards Hitbox */
+const HITBOX_HALB = 0.3
+const HITBOX_HOEHE = 1.8
+
+/** Ragt Bernard in das Feld? Steht er am Rand seines Feldes, reicht seine Hitbox ins Nachbarfeld, und dort setzt der Server nichts. */
+function imWeg(bot: Bot, platz: Vec3) {
+  const p = bot.entity.position
+  return platz.x < p.x + HITBOX_HALB && platz.x + 1 > p.x - HITBOX_HALB &&
+    platz.z < p.z + HITBOX_HALB && platz.z + 1 > p.z - HITBOX_HALB &&
+    platz.y < p.y + HITBOX_HOEHE && platz.y + 1 > p.y
 }
 
 /** Baut einen selbst aufgestellten Block (Werkbank, Ofen) wieder ab und hebt ihn auf. */
