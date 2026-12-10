@@ -1,10 +1,11 @@
 {
   "host": "localhost",
-  "port": 25565,
+  "port": 25567,
   "version": "26.1",
   "name": "Bernard",
   "kumpel": [
-    "Ben"
+    "Ben",
+    "BoyBen2026"
   ],
   "sprache": "wie-befehl",
   "ki": {
