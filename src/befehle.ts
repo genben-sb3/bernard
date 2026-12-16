@@ -1,5 +1,8 @@
 // Erkennt Befehle im Chat (Schnellweg ohne KI).
 import { DINGE, dingAusWort, type DingName, type DingSchluessel } from './dinge'
+import { tastenAusWasd, type Taste } from './tasten'
+import type { Platz } from './setzen'
+import type { Benutzziel } from './benutzen'
 
 export type Befehl =
   | { art: 'folgen' }
@@ -20,6 +23,22 @@ export type Befehl =
   | { art: 'vergessen' }
   /** Fragen, was Bernard gerade tut und wie weit er ist. */
   | { art: 'status' }
+  /** Tasten drücken wie ein Spieler: „w“, „wa 2“, „spring“. */
+  | { art: 'tasten'; tasten: Taste[]; sekunden: number }
+  /** Sich drehen; positiv = nach rechts. */
+  | { art: 'drehen'; grad: number }
+  /** Den Kumpel anschauen. */
+  | { art: 'anschauen' }
+  /** Einen Block setzen (block: Item-Id, ohne = irgendeiner aus dem Inventar). */
+  | { art: 'setzen'; block?: string; platz: Platz }
+  /** Ein Mob gezielt angreifen („zombie“, „hostile“ = nächstes Monster). */
+  | { art: 'angreifen'; ziel: string }
+  /** Selbstverteidigung an- oder ausschalten. */
+  | { art: 'verteidigen'; an: boolean }
+  /** Rechtsklick auf einen Block, ein Lebewesen oder mit dem Item in der Hand; item: vorher in die Hand nehmen. */
+  | { art: 'benutzen'; ziel: Benutzziel; item?: string }
+  /** Ein Serverbefehl wie „time set day“ (wirkt nur, wenn Bernard Operator ist). */
+  | { art: 'serverbefehl'; text: string }
 
 export type Material = 'holz' | 'eichenholz' | 'birkenholz' | 'fichtenholz' | 'stein' | 'erde' | 'sand'
 
@@ -92,6 +111,12 @@ export type Nachricht = {
   absender: string
   text: string
   privat: boolean
+  /** Claude hat schon geantwortet: feste Bestätigungen („Ich folge dir.“) entfallen. */
+  stumm?: boolean
+  /** Antworten nur dem Absender zuflüstern statt in den offenen Chat. */
+  fluestern?: boolean
+  /** Antworten nicht sagen, sondern hier sammeln (für die Rückmeldung an Claude). */
+  bericht?: string[]
 }
 
 /** Wörter, die nichts am Befehl ändern („bleib mal da stehen“, „folg mir bitte“). */
@@ -136,6 +161,8 @@ export function erkenneBefehl(text: string): Befehl | null {
     const was = mengeUndDing(geben[3])
     return was ? { art: 'geben', ding: was.ding, menge: was.menge ?? 'alle' } : null
   }
+  const koerper = koerperBefehl(normal)
+  if (koerper) return koerper
   const bauen = normal.match(BAUEN)
   if (bauen) return gegenstandZumCraften(bauen[3]) ?? { art: 'bauen' }
   const craften = normal.match(CRAFTEN) ?? normal.match(SCHMELZEN)
@@ -147,6 +174,51 @@ export function erkenneBefehl(text: string): Befehl | null {
     const menge = sammeln[3] ? Number(sammeln[3]) : STANDARDMENGE
     return { art: 'sammeln', menge, material, mengeGeraten: !sammeln[3] }
   }
+  return null
+}
+
+const RICHTUNGEN: Record<string, Taste[]> = {
+  vor: ['forward'], vorwärts: ['forward'], vorwaerts: ['forward'], forward: ['forward'],
+  zurück: ['back'], zurueck: ['back'], rückwärts: ['back'], back: ['back'], backward: ['back'],
+  links: ['left'], left: ['left'], rechts: ['right'], right: ['right'],
+  spring: ['jump'], springe: ['jump'], hüpf: ['jump'], jump: ['jump'],
+  sprint: ['forward', 'sprint'], renn: ['forward', 'sprint'], run: ['forward', 'sprint'],
+  schleich: ['forward', 'sneak'], sneak: ['forward', 'sneak'],
+}
+const WASD = /^(w|a|s|d|wa|aw|wd|dw|sa|as|sd|ds|geh vor|geh zurück|geh links|geh rechts|lauf vor|vor|vorwärts|vorwaerts|forward|zurück|zurueck|rückwärts|back|backward|links|left|rechts|right|spring|springe|hüpf|jump|sprint|renn|run|schleich|sneak)( (\d+(?:[.,]\d+)?)( ?(s|sek|sekunden|sec|seconds))?)?$/
+const DREHEN = /^(dreh dich|drehe dich|dreh|turn)( (nach|to( the)?))? (links|rechts|left|right|um|around)( (\d+)( ?grad| ?°| degrees)?)?$/
+const SETZEN = /^(setz|setze|platzier|platziere|place|put)( (einen|ein|eine|a))? ?(\S+)?( block)?( (vor dich|vor mich|hier|in front|unter dich|unter mich|under you|below))?$/
+const ANGREIFEN = /^(greif|greife) (?:(?:den|die|das) )?(\S+) an$|^(attack|töte|toete|kill|hau|schlag)( (den|die|das|the))? (\S+)$|^(greif an|attack|kämpf|kaempf|fight)$/
+
+/** Befehle für Bernards Körper: Tasten, Drehen, Blöcke setzen, Kämpfen. */
+function koerperBefehl(normal: string): Befehl | null {
+  const wasd = normal.match(WASD)
+  if (wasd) {
+    const wort = wasd[1].replace(/^(geh|lauf) /, '')
+    const tasten = RICHTUNGEN[wort] ?? tastenAusWasd(wort)
+    if (!tasten) return null
+    const sekunden = wasd[3] ? Number(wasd[3].replace(',', '.')) : tasten.includes('jump') ? 0.4 : 1
+    return { art: 'tasten', tasten, sekunden }
+  }
+  const drehen = normal.match(DREHEN)
+  if (drehen) {
+    const richtung = drehen[5]
+    if (richtung === 'um' || richtung === 'around') return { art: 'drehen', grad: 180 }
+    const grad = drehen[7] ? Number(drehen[7]) : 90
+    return { art: 'drehen', grad: /links|left/.test(richtung) ? -grad : grad }
+  }
+  if (/^(schau|guck|look)( mich| at me| mich an| her)( an)?$/.test(normal)) return { art: 'anschauen' }
+  const setzen = normal.match(SETZEN)
+  if (setzen && (setzen[4] || setzen[5] || setzen[6])) {
+    const wort = setzen[4] && !/^(block|blöcke)$/.test(setzen[4]) ? setzen[4] : undefined
+    if (wort && /^(vor|unter|hier|dich|mich)$/.test(wort)) return null
+    const unten = /unter|under|below/.test(setzen[7] ?? '')
+    return { art: 'setzen', block: wort, platz: unten ? { art: 'unten' } : { art: 'vorne' } }
+  }
+  if (/^(verteidige dich|verteidigen|wehr dich|defend( yourself)?|selbstverteidigung an|kämpf zurück)$/.test(normal)) return { art: 'verteidigen', an: true }
+  if (/^(nicht (mehr )?kämpfen|friedlich|sei friedlich|peaceful|don't fight|dont fight|selbstverteidigung aus)$/.test(normal)) return { art: 'verteidigen', an: false }
+  const angriff = normal.match(ANGREIFEN)
+  if (angriff) return { art: 'angreifen', ziel: angriff[2] ?? angriff[6] ?? 'hostile' }
   return null
 }
 

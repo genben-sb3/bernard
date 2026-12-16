@@ -139,7 +139,7 @@ export function werteAus(antwort: unknown, aufloesen: DingAufloeser): KiErgebnis
   return { art: 'fehler', grund: 'unverstaendlich', detail: 'leere Antwort' }
 }
 
-function alsBefehl(name: string, a: Record<string, unknown>, aufloesen: DingAufloeser): KiErgebnis {
+export function alsBefehl(name: string, a: Record<string, unknown>, aufloesen: DingAufloeser): KiErgebnis {
   const menge = (standard: number) => {
     const n = Math.round(Number(a.amount))
     return Number.isFinite(n) && n >= 1 ? Math.min(n, MAX_MENGE) : standard

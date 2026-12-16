@@ -36,7 +36,7 @@ export function waehleSprache(einstellung: Spracheinstellung, text: string): Spr
 }
 
 export type Werkzeugbedarf = 'spitzhacke'
-export type Wobei = 'craften' | 'geben' | 'sammeln'
+export type Wobei = 'craften' | 'geben' | 'sammeln' | 'setzen' | 'benutzen'
 
 const DE = {
   folgen: 'Bin dabei, ich folge dir!',
@@ -48,7 +48,7 @@ const DE = {
   kiWeg: 'Mein KI-Kopf ist gerade nicht erreichbar. Einfache Befehle wie „folge mir“ gehen aber.',
   keinSichtkontakt: (kumpel: string) => `${kumpel}, ich kann dich nicht sehen. Wo bist du?`,
   gestorben: 'Autsch, ich bin gestorben. Ich warte am Spawn auf neue Befehle.',
-  schief: (wobei: Wobei) => `${{ craften: 'Beim Craften', geben: 'Beim Geben', sammeln: 'Beim Sammeln' }[wobei]} ist etwas schiefgegangen.`,
+  schief: (wobei: Wobei) => `${{ craften: 'Beim Craften', geben: 'Beim Geben', sammeln: 'Beim Sammeln', setzen: 'Beim Blocksetzen', benutzen: 'Beim Benutzen' }[wobei]} ist etwas schiefgegangen.`,
   // Sammeln
   holeAnsage: (was: string) => `Okay, ich hole ${was}.`,
   fertigGesammelt: (was: string) => `Fertig, ich habe ${was}!`,
@@ -88,7 +88,7 @@ const EN: Texte = {
   kiWeg: 'My AI brain is not reachable right now. Simple commands like "follow me" still work.',
   keinSichtkontakt: kumpel => `${kumpel}, I can't see you. Where are you?`,
   gestorben: "Ouch, I died. I'll wait at spawn for new orders.",
-  schief: wobei => `Something went wrong while ${{ craften: 'crafting', geben: 'handing things over', sammeln: 'gathering' }[wobei]}.`,
+  schief: wobei => `Something went wrong while ${{ craften: 'crafting', geben: 'handing things over', sammeln: 'gathering', setzen: 'placing a block', benutzen: 'using that' }[wobei]}.`,
   holeAnsage: was => `Okay, I'll get ${was}.`,
   fertigGesammelt: was => `Done, I have ${was}!`,
   nichtsMehrDa: (kein, was) => `There's ${kein} left around here. I have ${was}.`,

@@ -8,3 +8,11 @@ ollama.log
 config/laufberichte/
 server-normal/
 server-spiel/
+plugin/build/
+plugin/.gradle/
+proxy-tor/
+proxy-bots/
+server-test/
+plugin/libs/
+logs/
+.scratch/tmp/

@@ -1,0 +1,57 @@
+name: BernardServer
+version: '${version}'
+main: dev.bernard.server.BernardServer
+api-version: '26.1'
+softdepend: [GriefPrevention, WorldGuard, GrimAC]
+description: Server für Spieler und KI-Bots. Zipfelmütze mit wehendem Bommel und Claudes animiertes Gesicht.
+commands:
+  zipfelmuetze:
+    description: Setzt dir oder einem Spieler eine Zipfelmütze auf
+    usage: /zipfelmuetze [spieler]
+    permission: bernard.zipfelmuetze
+  nametag:
+    description: Ändert den Namen über dem Kopf eines Spielers (oder Bots)
+    usage: /nametag <spieler> <neuer name | reset>
+    permission: bernard.nametag
+  optag:
+    description: Das rote [OP] vor dem eigenen Namen zeigen oder verstecken
+    usage: /optag <an|aus> [spieler]
+  cheats:
+    description: Anti-Cheat für dich aus- oder einschalten (nur für freigeschaltete Spieler)
+    usage: /cheats [an|aus]
+  etp:
+    description: Mit der Turbo-Elytra teleportieren (ohne Angaben öffnet sich das Fenster)
+    usage: /etp <x> [y] <z>
+  spawn:
+    description: Zurück zum Spawn
+  sethome:
+    description: Home setzen
+    usage: /sethome [name]
+  home:
+    description: Zu einem Home teleportieren
+    usage: /home [name]
+  delhome:
+    description: Home löschen
+    usage: /delhome [name]
+  homes:
+    description: Deine Homes anzeigen
+  markt:
+    description: Markt öffnen
+  geld:
+    description: Kontostand zeigen; OPs auch geben, nehmen, setzen
+    usage: /geld | /geld <spieler> | /geld geben|nehmen|setzen <spieler> <betrag>
+  bauwerk:
+    description: Bauwerke speichern und vergeben (OPs)
+    usage: /bauwerk speichern <id> x1 y1 z1 x2 y2 z2 [welt] | geben <id> [spieler]
+  zahlen:
+    description: Geld an einen Spieler überweisen
+    usage: /zahlen <spieler> <betrag>
+  verzaubern:
+    description: Das Item in deiner Hand gratis verzaubern
+permissions:
+  bernard.nametag:
+    description: Namensschilder ändern
+    default: op
+  bernard.zipfelmuetze:
+    description: Zipfelmützen verteilen
+    default: op

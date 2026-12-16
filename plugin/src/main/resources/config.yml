@@ -1,0 +1,64 @@
+# Bernard-Server
+
+# Das Ressourcenpaket für die Zipfelmütze verteilt das Plugin selbst über einen kleinen Webserver.
+ressourcenpaket:
+  port: 25580
+  # Leer lassen: Spieler laden das Paket über dieselbe Adresse, mit der sie sich verbunden haben.
+  # Sonst eine feste Adresse, z. B. "http://192.168.1.130:25580/bernard.zip"
+  adresse: ""
+  # true: Wer das Paket ablehnt, fliegt vom Server
+  pflicht: false
+
+# Spieler mit animiertem Gesicht (Augen und Mund passend zu Claudes Skin), wenn sie die Mütze tragen
+gesichter:
+  - Claude
+
+# Bekommen beim Beitreten eine Zipfelmütze aufgesetzt, wenn ihr Kopf frei ist
+muetze_beim_beitreten:
+  - Claude
+
+# KI-Bots (Anmeldenamen): Spieler können ihnen nichts tun und sie Spielern auch nicht
+ki_bots:
+  - Claude
+
+# Wer /cheats benutzen darf, um sich vom Anti-Cheat (Grim) auszunehmen. Mojang-UUIDs, nicht fälschbar.
+cheats_erlaubt:
+  - 329ae685-4687-49a9-accc-bb05d3af946a   # BoyBen2026
+
+# Gegen Cobblestone-Türme und Spam: diese Blöcke verschwinden außerhalb von Grundstücken nach so vielen Stunden
+wildnis_verfall:
+  stunden: 24
+  bloecke: [cobblestone, cobbled_deepslate, dirt, coarse_dirt, grass_block, netherrack, sand, red_sand, gravel,
+    stone, deepslate, andesite, diorite, granite, tuff, blackstone, basalt, end_stone, soul_sand, soul_soil,
+    oak_planks, spruce_planks, birch_planks, scaffolding, oak_leaves, spruce_leaves, birch_leaves, snow_block, obsidian]
+  lava_nachwachsen_minuten: 5   # natürliche Lava, die jemand wegnimmt, kommt danach wieder
+
+# Spawn: unzerstörbar, unverwundbar, von außen nicht betretbar. Raus geht es durch das Portal (Homes oder zufälliger Ort).
+spawn:
+  welt: welt
+  x: 0
+  y: 100
+  z: 0
+  radius: 48        # Blöcke, kreisförmig um x/z
+  unten: 20         # so weit unter y gehört noch zum Spawn
+  oben: 64          # so weit über y
+  portal: [-3, 101, -45, 3, 106, -45]   # Kasten minX minY minZ maxX maxY maxZ: wer hineinläuft, bekommt das Portal-Menü
+  zufall_min: 1000  # zufälliger Ort: so weit mindestens vom Spawn …
+  zufall_max: 8000  # … und höchstens
+
+reise:
+  einfrieren_sekunden: 5   # nach jedem Teleport
+  abklingen_sekunden: 420  # 7 Minuten zwischen zwei Teleports (Elytra, /home, /spawn)
+
+elytra:
+  tempo: 2.3   # Ziel beim Gleiten in Blöcken pro Tick: 2.3 ≈ 50 Blöcke/s (Elytra mit Rakete ≈ 34)
+
+homes:
+  max: 3
+
+geld:
+  startguthaben: 100
+
+tod:
+  geld_anteil: 0.1   # so viel vom Kontostand fällt beim Tod als Münzbeutel
+

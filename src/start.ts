@@ -15,6 +15,7 @@ optionen.laufberichtOrdner ??= fileURLToPath(datei('laufberichte'))
 
 const bot = starteBernard(optionen)
 bot.once('spawn', () => console.log(`${optionen.name} ist da. Kumpel: ${optionen.kumpel.join(', ')}. ` +
-  (optionen.ki ? `KI: ${optionen.ki.modell} unter ${optionen.ki.url}` : 'Ohne KI.')))
+  (optionen.claude ? `Kopf: Claude (${optionen.claude.modell ?? 'sonnet'}) über dein Claude-Konto.`
+    : optionen.ki ? `KI: ${optionen.ki.modell} unter ${optionen.ki.url}` : 'Ohne KI.')))
 bot.on('kicked', grund => console.error('Rausgeworfen:', grund))
 bot.on('error', fehler => console.error('Fehler:', fehler.message))

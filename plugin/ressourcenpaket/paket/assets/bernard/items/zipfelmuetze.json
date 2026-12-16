@@ -1,0 +1,553 @@
+{
+ "model": {
+  "type": "minecraft:composite",
+  "models": [
+   {
+    "type": "minecraft:model",
+    "model": "bernard:item/zipfelmuetze/basis"
+   },
+   {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "entries": [
+     {
+      "threshold": -3.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-3_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_-3_0"
+       }
+      }
+     },
+     {
+      "threshold": -2.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-2_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_-2_0"
+       }
+      }
+     },
+     {
+      "threshold": -1.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_-1_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_-1_0"
+       }
+      }
+     },
+     {
+      "threshold": -0.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_0_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_0_0"
+       }
+      }
+     },
+     {
+      "threshold": 0.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_1_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_1_0"
+       }
+      }
+     },
+     {
+      "threshold": 1.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_2_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_2_0"
+       }
+      }
+     },
+     {
+      "threshold": 2.5,
+      "model": {
+       "type": "minecraft:range_dispatch",
+       "property": "minecraft:custom_model_data",
+       "index": 1,
+       "entries": [
+        {
+         "threshold": -3.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_-3"
+         }
+        },
+        {
+         "threshold": -2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_-2"
+         }
+        },
+        {
+         "threshold": -1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_-1"
+         }
+        },
+        {
+         "threshold": -0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_0"
+         }
+        },
+        {
+         "threshold": 0.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_1"
+         }
+        },
+        {
+         "threshold": 1.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_2"
+         }
+        },
+        {
+         "threshold": 2.5,
+         "model": {
+          "type": "minecraft:model",
+          "model": "bernard:item/zipfelmuetze/zipfel_3_3"
+         }
+        }
+       ],
+       "fallback": {
+        "type": "minecraft:model",
+        "model": "bernard:item/zipfelmuetze/zipfel_3_0"
+       }
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:model",
+     "model": "bernard:item/zipfelmuetze/zipfel_0_0"
+    }
+   },
+   {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 2,
+    "entries": [
+     {
+      "threshold": 0.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/augen_1"
+      }
+     },
+     {
+      "threshold": 1.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/augen_2"
+      }
+     },
+     {
+      "threshold": 2.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/augen_3"
+      }
+     },
+     {
+      "threshold": 3.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/augen_4"
+      }
+     },
+     {
+      "threshold": 4.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/augen_5"
+      }
+     },
+     {
+      "threshold": 5.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/augen_6"
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:empty"
+    }
+   },
+   {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 3,
+    "entries": [
+     {
+      "threshold": 0.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/mund_1"
+      }
+     },
+     {
+      "threshold": 1.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/mund_2"
+      }
+     },
+     {
+      "threshold": 2.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/mund_3"
+      }
+     },
+     {
+      "threshold": 3.5,
+      "model": {
+       "type": "minecraft:model",
+       "model": "bernard:item/zipfelmuetze/mund_4"
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:empty"
+    }
+   }
+  ]
+ }
+}

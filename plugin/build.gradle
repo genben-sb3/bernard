@@ -1,0 +1,53 @@
+// Paper-Plugin für den Bernard-Server: Zipfelmütze mit Bommel-Physik und animiertem Gesicht.
+// Bauen: ./gradlew build  →  build/libs/BernardServer-<version>.jar
+plugins {
+	id 'java'
+}
+
+group = 'dev.bernard'
+version = '1.0.0'
+
+repositories {
+	mavenCentral()
+	maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+	compileOnly 'io.papermc.paper:paper-api:26.1.2.build.74-stable'
+	compileOnly files('libs/GriefPrevention.jar') // nur zum Fragen nach Grundstücken; läuft auch ohne
+	testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+	options.encoding = 'UTF-8'
+}
+
+// Das Ressourcenpaket (von ressourcenpaket/erzeuge.py erzeugt) kommt als Zip ins Plugin.
+// Feste Reihenfolge und Zeitstempel: gleicher Inhalt gibt dieselbe Prüfsumme, Clients laden es dann nicht neu.
+def ressourcenpaket = tasks.register('ressourcenpaket', Zip) {
+	from 'ressourcenpaket/paket'
+	archiveFileName = 'ressourcenpaket.zip'
+	destinationDirectory = layout.buildDirectory.dir('generated/ressourcenpaket')
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
+
+processResources {
+	from(ressourcenpaket)
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('plugin.yml') {
+		expand 'version': version
+	}
+}
+
+test {
+	useJUnitPlatform()
+}

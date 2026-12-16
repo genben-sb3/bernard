@@ -1,0 +1,32 @@
+{
+ "parent": "bernard:item/zipfelmuetze/anzeige",
+ "textures": {
+  "g": "bernard:item/gesicht",
+  "particle": "bernard:item/gesicht"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    5,
+    3.92
+   ],
+   "to": [
+    12,
+    7,
+    3.92
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8,
+      2.0,
+      12,
+      3.0
+     ],
+     "texture": "#g"
+    }
+   }
+  }
+ ]
+}
