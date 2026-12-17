@@ -22,6 +22,28 @@ Spieler brauchen keinen Mod. Der Server bietet beim Beitreten ein kleines Ressou
 - **OP-Tag**: OPs haben ein rotes **[OP]** vor dem Namen. `/optag aus` versteckt es für dich, `/optag an` zeigt es wieder,
   OPs können es mit `/optag aus <spieler>` auch für andere ändern. /op und /deop wirken innerhalb einer Sekunde.
 
+## Schneedorf (Dezember 2026)
+
+- **Geheime Händler**: Vier Dorfbewohner mit verrückten Angeboten (Bruchstein → Diamant, Elytra für Knochen, Gear über
+  der Höchststufe …) im geheimen Basar unter der Willkommenshütte. Jeder Spieler hat pro Tag eine eigene Menge pro
+  Angebot (`geheimhaendler.yml`, Mitternacht Berlin). Fehlt ein Händler, stellt das Plugin ihn wieder hin.
+  Angebote stehen in `GeheimHaendler.ALLE`. OPs: `/geheimhaendler setzen <id> [x y z blick] | liste`.
+- **Geheimtür**: Bücherregal in der Hütte, Ducken + Rechtsklick öffnet für 6 s einen Leiterschacht (`/geheimtuer`).
+- **Zufalls-Verzauberung**: Unverzaubertes Werkzeug, Waffe oder Rüstung allein ins 2×2-Feld des Inventars legen und
+  herausnehmen. Gewürfelt wird erst beim Nehmen, neu würfeln geht nicht.
+- **Dorfzeitung** „Schneedorf-Bote“: `/zeitung [gestern]` oder Lesepult am Spawn. Neue Spieler, Erfolge, Unglücke,
+  Gerüchte, Parkour-Rekorde und Farmen kommen von selbst hinein. Claude schreibt die Kolumne (`/zeitung kolumne`),
+  Spieler geben Kleinanzeigen auf (`/zeitung anzeige`, 20 Münzen, 2 pro Tag). Ausgaben in `zeitung/<datum>.yml`.
+- **Spawn-Spiele**: Parkour-Turm mit Zeitmessung (25 Münzen einmal am Tag, `/spawnspiel rekorde`), Geschenke unter dem
+  Baum (Rechtsklick aufs Paket, im Dezember Adventskalender), Schneeballarena (Schnee anklicken gibt Schneebälle,
+  Treffer schubsen). Dazu Eisbahn und Angelteich ohne Plugin-Logik. Gebaut von `spawn/baue_erweiterung.py`.
+- **Farmen von Claude**: `/farm liste | material <id> | bauen <id>` (nur KI-Bots und OPs). Zuckerrohr, Kürbis,
+  Melone: echte Redstone-Farmen mit Trichterlore und Truhe, das Material kommt aus dem Inventar des Bots. Um die Farm
+  kommt ein Grundstück für den Spieler des Bots (`ki_begleiter`), denn GriefPrevention lässt Kolben nur in
+  Grundstücken arbeiten (`PistonMovement: CLAIMS_ONLY`). Testen: `/farm test <id> x y z <richtung>` (OPs, gratis).
+- Prüfen in der Testwelt: `npm run test:welt` (Bot „Tester“ muss in `cheats_erlaubt` der Testwelt stehen,
+  sonst verwirft Grim seine Klicks).
+
 ## Wie es funktioniert
 
 - Das Item ist Papier mit `item_model = bernard:zipfelmuetze` und `equippable` (Kopf) ohne Rüstungstextur.
@@ -37,8 +59,8 @@ Spieler brauchen keinen Mod. Der Server bietet beim Beitreten ein kleines Ressou
 
 ```sh
 python3 -I plugin/ressourcenpaket/erzeuge.py   # nur nach Änderungen an Modell, Gesicht oder Skin; schreibt auch vorschau.png
-cd plugin && JAVA_HOME=~/.local/share/jdks/jdk-25.0.5+8 ./gradlew build
-cp build/libs/BernardServer-1.0.0.jar ../server-spiel/plugins/   # dann Server neu starten
+plugin/baue.sh
+cp plugin/build/libs/BernardServer-1.0.0.jar server-spiel/plugins/   # dann Server neu starten
 ```
 
 Das Gesicht im Paket ist aus `skin/claude.png` ausgeschnitten. Nach einer Änderung am Gesicht des Skins muss man das

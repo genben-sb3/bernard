@@ -39,7 +39,10 @@ export type ClaudeAntwort =
   | { art: 'fehler'; detail: string }
 
 const AKTIONEN = ['follow', 'come', 'stop', 'inventory', 'gather', 'craft', 'give', 'move', 'turn', 'look_at_player',
-  'place', 'attack', 'defend', 'use', 'command', 'set_goal'] as const
+  'place', 'attack', 'defend', 'use', 'command', 'set_goal', 'build_farm', 'newspaper'] as const
+
+/** Farmen, die das Server-Plugin bauen kann (/farm). */
+export const FARMEN = ['zuckerrohr', 'kuerbis', 'melone'] as const
 
 export const ANTWORT_SCHEMA = {
   type: 'object',
@@ -66,6 +69,8 @@ export const ANTWORT_SCHEMA = {
           name: { type: 'string', description: 'use: block id or entity name to right-click, the nearest one is used (or give x/y/z for an exact block)' },
           command: { type: 'string', description: 'command: a server command without or with leading slash, e.g. "time set day". Only works when you are an operator.' },
           goal: { type: 'string', description: 'set_goal: your long-term goal in a few words (kept across restarts), empty string = no goal' },
+          farm: { type: 'string', enum: [...FARMEN], description: 'build_farm: which farm. zuckerrohr = sugar cane, kuerbis = pumpkin, melone = melon' },
+          text: { type: 'string', description: 'newspaper: your column for today\'s village newspaper, 1–3 sentences, max 230 characters' },
           amount: { type: 'integer' },
         },
         required: ['type'],
@@ -83,6 +88,8 @@ export function systemanweisung(name: string, persoenlichkeit: string, wissen = 
     'Answer like a friendly fellow player: short, casual, in the language of the message. Minecraft chat lines are short, so keep "say" under about 200 characters unless asked to explain something.',
     'You control your body only through "actions". You can walk with keys (move), turn, look at the player, place blocks, attack mobs, toggle self-defence, follow, come, stop, gather, craft, give, show your inventory and right-click things (use).',
     'Use (right-click) works like a player: flip levers, press buttons, open doors and chests (you get told what is inside), sleep in beds, trade with villagers (you get their offers), feed or shear animals (take the item in hand with "item"), get into boats or minecarts, eat or drink what you hold.',
+    'Farms: with build_farm you build a real automatic redstone farm (sugar cane, pumpkin or melon: pistons, observers, a hopper minecart collecting into a chest) on free flat ground 2 blocks in front of you, in the direction you look. The materials come from your inventory. The server answers with the exact list of what is missing, or where the chest is. If something is missing, tell your friend exactly what you still need (or gather it yourself: cobblestone, sand, dirt), and build once you have it. You can check first with the command "farm material <farm>". Not at spawn, not on someone else\'s claim.',
+    'Newspaper: the village has a daily newspaper (players read it with /zeitung or at the lectern at spawn). With the newspaper action you write today\'s column: something you did, a tip, a funny observation about the village. At most once or twice a day, in German, friendly.',
     'Players see your nametag above your head (in your state as "nametag"); it can differ from your login name. Answer to both.',
     'Admin rights: your state says "operator". At level 2 or more you are an admin and can run server commands with the "command" action (give, tp, time, weather, gamemode, effect, summon, fill …). Use them only when a friend asks for it or it clearly helps with what they asked, and say what you did. Never grief, never touch other players\' things or inventories unasked, keep /fill and /clone small, never try to ban, kick, op, deop or stop the server (those are blocked anyway). The server\'s reply comes back to you. Without admin rights commands fail, so do not try them then.',
     'Rules:',
@@ -217,6 +224,12 @@ export function aktionAlsBefehl(a: RoheAktion, aufloesen: DingAufloeser): Befehl
       return { art: 'benutzen', ziel: { art: 'block', name, x, y, z }, item }
     }
     case 'command': return typeof a.command === 'string' && a.command.trim() ? { art: 'serverbefehl', text: a.command } : 'command ohne Befehl'
+    case 'build_farm': return typeof a.farm === 'string' && (FARMEN as readonly string[]).includes(a.farm)
+      ? { art: 'serverbefehl', text: `farm bauen ${a.farm}` } : `build_farm braucht farm: ${FARMEN.join(', ')}`
+    case 'newspaper': {
+      const text = typeof a.text === 'string' ? a.text.replace(/\s+/g, ' ').trim().slice(0, 230) : '' // Befehle dürfen höchstens 256 Zeichen lang sein
+      return text.length >= 5 ? { art: 'serverbefehl', text: `zeitung kolumne ${text}` } : 'newspaper ohne Text'
+    }
     case 'set_goal': return { art: 'ziel', text: typeof a.goal === 'string' ? a.goal.trim().slice(0, 200) : '' }
     default: return `unbekannte Aktion ${String(a.type)}`
   }

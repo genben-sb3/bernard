@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Pre-commit: Quellcode darf nie ignoriert sein, dann Typprüfung, Tests und Plugin-Build (npm run check).
+# Aktiv durch: git config core.hooksPath betrieb/hooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+# Wächter: Liegt eine Quelldatei unter einem Ignore-Muster, fehlt sie still im Repo (so ging einmal der ganze Plugin-Code verloren)
+liste=$(mktemp); trap 'rm -f "$liste"' EXIT
+find src sim spawn betrieb plugin/src -type f \( -name '*.ts' -o -name '*.java' -o -name '*.py' -o -name '*.sh' -o -name '*.mjs' \) > "$liste"
+# git check-ignore: 0 = etwas ist ignoriert, 1 = nichts ignoriert, alles andere ist ein echter Fehler
+set +e; ignoriert=$(git check-ignore --no-index --stdin < "$liste"); status=$?; set -e
+if [ $status -gt 1 ]; then echo "git check-ignore ist fehlgeschlagen (Status $status)" >&2; exit 1; fi
+if [ -n "$ignoriert" ]; then
+  echo "Diese Quelldateien sind von .gitignore oder .git/info/exclude ausgeschlossen:" >&2
+  echo "$ignoriert" | head -10 >&2
+  exit 1
+fi
+nice -n 10 npm run -s check

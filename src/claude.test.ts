@@ -44,6 +44,18 @@ describe('aktionAlsBefehl', () => {
   })
 })
 
+describe('Farm und Zeitung', () => {
+  it('baut eine bekannte Farm über den Plugin-Befehl', () => {
+    expect(aktionAlsBefehl({ type: 'build_farm', farm: 'kuerbis' }, aufloesen)).toEqual({ art: 'serverbefehl', text: 'farm bauen kuerbis' })
+    expect(aktionAlsBefehl({ type: 'build_farm', farm: 'eisenfarm' }, aufloesen)).toMatch(/build_farm braucht farm/)
+  })
+  it('schreibt die Kolumne in einer Zeile', () => {
+    expect(aktionAlsBefehl({ type: 'newspaper', text: 'Heute  habe ich\neine Farm gebaut.' }, aufloesen))
+      .toEqual({ art: 'serverbefehl', text: 'zeitung kolumne Heute habe ich eine Farm gebaut.' })
+    expect(aktionAlsBefehl({ type: 'newspaper', text: '' }, aufloesen)).toBe('newspaper ohne Text')
+  })
+})
+
 describe('use und command', () => {
   it('übersetzt Rechtsklick auf Block, Wesen und Hand', () => {
     expect(aktionAlsBefehl({ type: 'use', use_on: 'block', name: 'lever' }, aufloesen)).toEqual({ art: 'benutzen', ziel: { art: 'block', name: 'lever', x: undefined, y: undefined, z: undefined }, item: undefined })

@@ -11,55 +11,19 @@ Am Ende stehen die Werte für die Spawn-Einstellungen des Plugins (config.yml, A
 import math
 import random
 import re
-import socket
-import struct
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rcon import Bauer  # noqa: E402
 
 ORDNER = Path(__file__).resolve().parent.parent / (sys.argv[1] if len(sys.argv) > 1 else 'server-test')
 MX, G, MZ = (int(sys.argv[i]) if len(sys.argv) > i else d for i, d in ((2, 0), (3, -57), (4, 0)))
 random.seed(26)
 
 
-class Rcon:
-    def __init__(self, port, passwort):
-        self.s = socket.create_connection(('127.0.0.1', port))
-        self.id = 0
-        self.sende(3, passwort)
-
-    def sende(self, art, text):
-        self.id += 1
-        daten = struct.pack('<ii', self.id, art) + text.encode() + b'\0\0'
-        self.s.sendall(struct.pack('<i', len(daten)) + daten)
-        laenge = struct.unpack('<i', self._lies(4))[0]
-        antwort = self._lies(laenge)
-        return antwort[8:-2].decode(errors='replace')
-
-    def _lies(self, n):
-        b = b''
-        while len(b) < n:
-            b += self.s.recv(n - len(b))
-        return b
-
-
-props = (ORDNER / 'server.properties').read_text()
-rcon = Rcon(int(re.search(r'^rcon\.port=(\d+)', props, re.M)[1]), re.search(r'^rcon\.password=(.*)$', props, re.M)[1])
-fehler = []
-
-
-def cmd(c):
-    antwort = rcon.sende(2, c)
-    if 'Could not set the block' not in antwort and any(w in antwort for w in ('Unknown', 'Incorrect', 'Invalid', 'Expected', 'Could not', 'Unbekannt', 'not loaded', 'Cannot', 'Incomplete')):
-        fehler.append(f'{c[:90]} → {antwort[:120]}')
-    return antwort
-
-
-def setb(x, y, z, block):
-    cmd(f'setblock {MX + x} {G + y} {MZ + z} {block}')
-
-
-def fill(x1, y1, z1, x2, y2, z2, block, extra=''):
-    cmd(f'fill {MX + x1} {G + y1} {MZ + z1} {MX + x2} {G + y2} {MZ + z2} {block} {extra}'.strip())
+bau = Bauer(ORDNER.name, MX, G, MZ)
+cmd, setb, fill, fehler, props = bau.cmd, bau.setb, bau.fill, bau.fehler, bau.props
 
 
 # Seit 26.x gibt es keine dauerhaft geladenen Spawn-Chunks: den Bauplatz für die Dauer des Baus laden

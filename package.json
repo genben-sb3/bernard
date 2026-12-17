@@ -11,7 +11,9 @@
     "typecheck": "tsc -p .",
     "bernard": "tsx src/start.ts",
     "sim": "flock /tmp/bernard-sim.lock tsx sim/lauf.ts",
-    "postinstall": "patch-package"
+    "postinstall": "patch-package",
+    "test:welt": "betrieb/test-welt.sh",
+    "check": "tsc -p . --noEmit && vitest run && plugin/baue.sh"
   },
   "keywords": [],
   "author": "",

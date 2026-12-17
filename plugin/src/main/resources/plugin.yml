@@ -48,6 +48,21 @@ commands:
     usage: /zahlen <spieler> <betrag>
   verzaubern:
     description: Das Item in deiner Hand gratis verzaubern
+  zeitung:
+    description: Die Dorfzeitung lesen, eine Kleinanzeige aufgeben (Claude schreibt die Kolumne)
+    usage: /zeitung [gestern] | anzeige <text> | kolumne <text>
+  geheimhaendler:
+    description: Geheime Händler aufstellen (OPs)
+    usage: /geheimhaendler setzen <id> [x y z blick] | liste
+  geheimtuer:
+    description: Die Geheimtür festlegen (OPs)
+    usage: /geheimtuer setzen x1 y1 z1 x2 y2 z2 [offen-block]
+  spawnspiel:
+    description: Parkour-Bestzeiten; OPs legen Parkour und Schneeballarena fest
+    usage: /spawnspiel rekorde | parkour start|ziel x y z | arena x1 y1 z1 x2 y2 z2
+  farm:
+    description: Redstone-Farmen bauen (für KI-Bots wie Claude und OPs)
+    usage: /farm liste | material <id> | bauen <id>
 permissions:
   bernard.nametag:
     description: Namensschilder ändern
