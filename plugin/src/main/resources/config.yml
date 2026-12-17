@@ -62,3 +62,7 @@ geld:
 tod:
   geld_anteil: 0.1   # so viel vom Kontostand fällt beim Tod als Münzbeutel
 
+
+# KI-Begleiter: reisen automatisch mit ihrem Spieler (Zufallsteleport, Home, Elytra, /spawn). Bot-Anmeldename: Spieler-UUID
+ki_begleiter:
+  Claude: 329ae685-4687-49a9-accc-bb05d3af946a   # BoyBen2026

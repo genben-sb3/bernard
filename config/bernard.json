@@ -13,7 +13,7 @@
     "zeitlimitMs": 30000
   },
   "direktChat": true,
-  "fluestern": true,
+  "fluestern": false,
   "verteidigung": true,
   "claude": {
     "modell": "sonnet",

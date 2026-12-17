@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { aktionAlsBefehl, brauchtRueckmeldung, chatzeilen, claudeUmgebung, rueckmeldungFuerClaude, systemanweisung, werteAus, type Schritt } from './claude'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { ClaudeKopf, aktionAlsBefehl, brauchtRueckmeldung, chatzeilen, claudeUmgebung, rueckmeldungFuerClaude, systemanweisung, werteAus, type Schritt } from './claude'
 
 const aufloesen = (w: string) => (w === 'crafting_table' ? ('werkbank' as never) : null)
 
@@ -109,5 +112,38 @@ describe('Rückmeldung an Claude', () => {
 
   it('erklärt Claude die Rückmeldung in der Systemanweisung', () => {
     expect(systemanweisung('Claude', 'nett')).toContain('[result of your actions]')
+  })
+})
+
+describe('Gedächtnis, Ziele, Wissen', () => {
+  it('übersetzt set_goal (auch leer = kein Ziel)', () => {
+    expect(aktionAlsBefehl({ type: 'set_goal', goal: '  ein Haus am Spawn bauen ' }, aufloesen)).toEqual({ art: 'ziel', text: 'ein Haus am Spawn bauen' })
+    expect(aktionAlsBefehl({ type: 'set_goal', goal: '' }, aufloesen)).toEqual({ art: 'ziel', text: '' })
+  })
+
+  it('nimmt Wissen in die Systemanweisung auf und erklärt Gedächtnis, Folgen, Ereignisse', () => {
+    const s = systemanweisung('Claude', 'nett', '## Spawner zur XP-Farm umbauen')
+    expect(s).toContain('Spawner zur XP-Farm umbauen')
+    expect(s).toMatch(/remember the whole conversation, also across restarts/)
+    expect(s).toMatch(/keep following while you talk/)
+    expect(s).toContain('[event]')
+    expect(s).toContain('[idle]')
+  })
+
+  it('führt dieselbe Sitzung nach einem Neustart weiter und vergisst nur auf Wunsch', () => {
+    const datei = join(mkdtempSync(join(tmpdir(), 'kopf-')), 'sitzung.json')
+    writeFileSync(datei, JSON.stringify({ sitzung: '11111111-2222-3333-4444-555555555555', begonnen: true }))
+    const kopf = new ClaudeKopf({}, 'test', undefined, datei)
+    expect((kopf as unknown as { sitzung: string }).sitzung).toBe('11111111-2222-3333-4444-555555555555')
+    kopf.vergiss()
+    const neu = JSON.parse(readFileSync(datei, 'utf8'))
+    expect(neu.sitzung).not.toBe('11111111-2222-3333-4444-555555555555')
+    expect(neu.begonnen).toBe(false)
+  })
+
+  it('ignoriert eine kaputte Sitzungsdatei', () => {
+    const datei = join(mkdtempSync(join(tmpdir(), 'kopf-')), 'sitzung.json')
+    writeFileSync(datei, 'kaputt')
+    expect(() => new ClaudeKopf({}, 'test', undefined, datei)).not.toThrow()
   })
 })

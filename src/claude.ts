@@ -3,7 +3,7 @@
 // Das Gespräch bleibt über eine Sitzung erhalten, Claude merkt sich also, was ihr vorher geredet habt.
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Befehl } from './befehle'
@@ -22,6 +22,8 @@ export type ClaudeEinstellungen = {
   schnellweg?: boolean
   /** Wie oft Claude pro Chatnachricht das Ergebnis seiner Aktionen zurückbekommt und nachbessern darf. Standard: 3. 0 = nie. */
   runden?: number
+  /** Nach so vielen Minuten ohne Aufgabe macht Claude einen Schritt zu seinem langfristigen Ziel (0 = nie). Standard: 5. */
+  leerlauf_minuten?: number
 }
 
 export type ClaudeLage = {
@@ -37,7 +39,7 @@ export type ClaudeAntwort =
   | { art: 'fehler'; detail: string }
 
 const AKTIONEN = ['follow', 'come', 'stop', 'inventory', 'gather', 'craft', 'give', 'move', 'turn', 'look_at_player',
-  'place', 'attack', 'defend', 'use', 'command'] as const
+  'place', 'attack', 'defend', 'use', 'command', 'set_goal'] as const
 
 export const ANTWORT_SCHEMA = {
   type: 'object',
@@ -63,6 +65,7 @@ export const ANTWORT_SCHEMA = {
           use_on: { type: 'string', enum: ['block', 'entity', 'hand'], description: 'use (right-click): a block (lever, button, door, chest, bed, crafting_table …), an entity (cow, villager, boat, a player) or just the item in hand (eat, drink, throw)' },
           name: { type: 'string', description: 'use: block id or entity name to right-click, the nearest one is used (or give x/y/z for an exact block)' },
           command: { type: 'string', description: 'command: a server command without or with leading slash, e.g. "time set day". Only works when you are an operator.' },
+          goal: { type: 'string', description: 'set_goal: your long-term goal in a few words (kept across restarts), empty string = no goal' },
           amount: { type: 'integer' },
         },
         required: ['type'],
@@ -72,7 +75,7 @@ export const ANTWORT_SCHEMA = {
   required: ['say', 'actions'],
 }
 
-export function systemanweisung(name: string, persoenlichkeit: string) {
+export function systemanweisung(name: string, persoenlichkeit: string, wissen = '') {
   return [
     `You are Claude, made by Anthropic, playing Minecraft (Java Edition) as a real player with your own body. Your in-game name is ${name}.`,
     'Players talk to you in the game chat. Each message comes with a snapshot of your current state (position, health, inventory, what is around you).',
@@ -91,7 +94,12 @@ export function systemanweisung(name: string, persoenlichkeit: string) {
     'After your actions ran you may get a "[result of your actions]" message instead of a player message. It tells you what worked, what failed and why.',
     'Then react: if something failed, try another way with new actions or tell the player briefly why not. If something produced information (inventory, items gathered), pass on what matters.',
     'Do not repeat what you already said. If there is nothing worth saying, answer with an empty "say" and no actions.',
+    'You remember the whole conversation, also across restarts. Follow-up messages build on what was said before ("and now the other one", "do it again").',
+    'When you follow someone ("following" in your state), keep following while you talk; only stop when asked to stop or when you go somewhere else.',
+    'Sometimes you get "[event] …" instead of a player message: something happened to you (e.g. a friend dropped items for you and you picked them up). React naturally and briefly, or stay silent.',
+    'You can have a long-term goal (set_goal, shown as "longTermGoal" in your state), e.g. "build a cozy house near spawn" or "collect 64 wood". Set one yourself when you have nothing to do or a friend gives you a bigger task. When you get "[idle] …", take the next small step towards it with your actions, or set a new goal. Keep idle chatter rare and short.',
     `Personality: ${persoenlichkeit}`,
+    ...(wissen ? ['', 'Knowledge (use it when it fits, explain step by step when asked):', wissen] : []),
     '',
     HOST_HINWEIS,
   ].join('\n')
@@ -209,6 +217,7 @@ export function aktionAlsBefehl(a: RoheAktion, aufloesen: DingAufloeser): Befehl
       return { art: 'benutzen', ziel: { art: 'block', name, x, y, z }, item }
     }
     case 'command': return typeof a.command === 'string' && a.command.trim() ? { art: 'serverbefehl', text: a.command } : 'command ohne Befehl'
+    case 'set_goal': return { art: 'ziel', text: typeof a.goal === 'string' ? a.goal.trim().slice(0, 200) : '' }
     default: return `unbekannte Aktion ${String(a.type)}`
   }
 }
@@ -238,20 +247,37 @@ export function werteAus(roh: unknown, aufloesen: DingAufloeser): ClaudeAntwort 
 
 /** Ein Gesprächspartner: hält die Sitzung und stellt Anfragen nacheinander (nie zwei gleichzeitig). */
 export class ClaudeKopf {
-  private sitzung = randomUUID()
+  private sitzung: string = randomUUID()
   private begonnen = false
   private warteschlange: Promise<unknown> = Promise.resolve()
   private readonly ordner = join(tmpdir(), 'bernard-claude')
 
   constructor(private readonly einstellungen: ClaudeEinstellungen, private readonly system: string,
-    private readonly protokoll?: (text: string) => void) {
+    private readonly protokoll?: (text: string) => void, private readonly sitzungsDatei?: string) {
     mkdirSync(this.ordner, { recursive: true })
+    // Gedächtnis über Neustarts: dieselbe Sitzung weiterführen
+    if (sitzungsDatei && existsSync(sitzungsDatei)) {
+      try {
+        const d = JSON.parse(readFileSync(sitzungsDatei, 'utf8')) as { sitzung?: string; begonnen?: boolean }
+        if (typeof d.sitzung === 'string' && /^[0-9a-f-]{36}$/.test(d.sitzung)) { this.sitzung = d.sitzung; this.begonnen = d.begonnen === true }
+      } catch { /* kaputte Datei: neues Gespräch */ }
+    }
+  }
+
+  private merkeSitzung() {
+    if (this.sitzungsDatei) writeFileSync(this.sitzungsDatei, JSON.stringify({ sitzung: this.sitzung, begonnen: this.begonnen }) + '\n')
   }
 
   /** Neues Gespräch: Claude vergisst den bisherigen Chat. */
   vergiss() {
     this.sitzung = randomUUID()
     this.begonnen = false
+    this.merkeSitzung()
+  }
+
+  /** Etwas ist passiert (kein Chat), z. B. ein Geschenk aufgehoben oder Leerlauf: Claude darf reagieren. */
+  ereignis(text: string, welt: Record<string, unknown>, aufloesen: DingAufloeser): Promise<ClaudeAntwort> {
+    return this.schicke(`${text}\n\nYour state: ${JSON.stringify(welt)}`, aufloesen)
   }
 
   frage(text: string, lage: ClaudeLage, aufloesen: DingAufloeser): Promise<ClaudeAntwort> {
@@ -284,7 +310,7 @@ export class ClaudeKopf {
       if (nochmal && this.begonnen) { this.vergiss(); return this.einmal(eingabe, aufloesen, false) } // Sitzung kaputt: neu beginnen
       return { art: 'fehler', detail: (fehler || ausgabe || `Exit ${code}`).slice(0, 300) }
     }
-    this.begonnen = true
+    if (!this.begonnen) { this.begonnen = true; this.merkeSitzung() }
     return werteAus(roh, aufloesen)
   }
 }

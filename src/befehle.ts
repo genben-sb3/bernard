@@ -39,6 +39,8 @@ export type Befehl =
   | { art: 'benutzen'; ziel: Benutzziel; item?: string }
   /** Ein Serverbefehl wie „time set day“ (wirkt nur, wenn Bernard Operator ist). */
   | { art: 'serverbefehl'; text: string }
+  /** Langfristiges Ziel setzen (leer = keins). */
+  | { art: 'ziel'; text: string }
 
 export type Material = 'holz' | 'eichenholz' | 'birkenholz' | 'fichtenholz' | 'stein' | 'erde' | 'sand'
 

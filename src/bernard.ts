@@ -20,7 +20,7 @@ import { setzeBlock, type Setzergebnis } from './setzen'
 import { starteVerteidigung } from './verteidigung'
 import { benutze } from './benutzen'
 import { beobachteOpStufe, fuehreServerbefehlAus, pruefeServerbefehl } from './serverbefehle'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const { pathfinder, goals } = pathfinderPkg
@@ -49,13 +49,21 @@ export type BernardOptionen = {
   verteidigung?: boolean
   /** Kumpel müssen ihn nicht mit Namen ansprechen: jede Chatnachricht eines Kumpels geht an ihn. */
   direktChat?: boolean
+  /** Zusätzliches Wissen für Claude (z. B. aus config/wissen/*.md). */
+  wissen?: string
+  /** Hier merkt sich Claude die Gesprächssitzung über Neustarts. */
+  sitzungsDatei?: string
+  /** Hier steht Claudes langfristiges Ziel. */
+  zielDatei?: string
   /** Antworten nur dem Kumpel zuflüstern, der etwas gesagt hat, statt in den offenen Chat. */
   fluestern?: boolean
 }
 
 /** Befehle, die als Auftrag laufen und ein Vorhaben unterbrechen. */
-type Auftragsbefehl = Exclude<Befehl, { art: 'status' | 'weiter' | 'vergessen' | 'stopp' | 'vorhaben' | 'bauen' | 'verteidigen' }>
-const KEIN_AUFTRAG = new Set(['status', 'weiter', 'vergessen', 'stopp', 'vorhaben', 'bauen', 'verteidigen'])
+type Auftragsbefehl = Exclude<Befehl, { art: 'status' | 'weiter' | 'vergessen' | 'stopp' | 'vorhaben' | 'bauen' | 'verteidigen' | 'ziel' }>
+const KEIN_AUFTRAG = new Set(['status', 'weiter', 'vergessen', 'stopp', 'vorhaben', 'bauen', 'verteidigen', 'ziel'])
+/** Aktionen, die nichts am Weg ändern: Folgen läuft dabei einfach weiter. */
+const SANFT = new Set(['anschauen', 'inventar', 'verteidigen', 'drehen', 'ziel', 'status'])
 
 const TASTEN = ['forward', 'back', 'left', 'right', 'jump', 'sprint', 'sneak'] as const
 const KI_DENKPAUSE_MS = 3000
@@ -79,8 +87,12 @@ export function starteBernard(optionen: BernardOptionen): Bot {
   /** Der Name über seinem Kopf: Mit /nametag kann er anders sein als der Anmeldename. */
   const eigenerName = () => Object.values(bot.players).find(p => p.uuid === bot._client.uuid)?.username ?? bot.username
   const kopf = optionen.claude
-    ? new ClaudeKopf(optionen.claude, claudeSystem(optionen.name, optionen.persoenlichkeit ?? 'Friendly, curious, helpful, a bit playful.'), optionen.protokoll)
+    ? new ClaudeKopf(optionen.claude, claudeSystem(optionen.name, optionen.persoenlichkeit ?? 'Friendly, curious, helpful, a bit playful.', optionen.wissen),
+      optionen.protokoll, optionen.sitzungsDatei)
     : null
+  /** Wem er gerade folgt; bleibt, bis jemand „stopp“ sagt (auch während er redet oder kurz etwas anderes tut). */
+  let folgtKumpel: string | null = null
+  let langzeitZiel = optionen.zielDatei && existsSync(optionen.zielDatei) ? readFileSync(optionen.zielDatei, 'utf8').trim() : ''
 
   const protokoll = optionen.protokoll
   if (protokoll) {
@@ -123,6 +135,7 @@ export function starteBernard(optionen: BernardOptionen): Bot {
     switch (befehl.art) {
       case 'folgen':
         if (!ziel) return Promise.resolve(keinSichtkontakt(bot, nachricht, t))
+        folgtKumpel = kumpel
         bot.pathfinder.setGoal(new GoalHinterher(ziel), true)
         bestaetige(bot, nachricht, t.folgen)
         return undefined
@@ -196,10 +209,13 @@ export function starteBernard(optionen: BernardOptionen): Bot {
 
   /** Führt Claudes Aktionen nacheinander aus und hält fest, wie jede ausging. null: abgebrochen (ein neuer Befehl kam). */
   const fuehreFolgeAus = async (befehle: Befehl[], nachricht: Nachricht): Promise<Schritt[] | null> => {
-    brichAb()
-    vorhaben?.unterbrich()
+    const nurSanft = befehle.every(b => SANFT.has(b.art))
     const aufgabe: Abbruch = { abgebrochen: false }
-    laufendeAufgabe = aufgabe
+    if (!nurSanft) {
+      brichAb()
+      vorhaben?.unterbrich()
+      laufendeAufgabe = aufgabe
+    }
     const schritte: Schritt[] = []
     for (const befehl of befehle) {
       if (aufgabe.abgebrochen) return null
@@ -217,7 +233,14 @@ export function starteBernard(optionen: BernardOptionen): Bot {
     }
     if (aufgabe.abgebrochen) return null
     if (laufendeAufgabe === aufgabe) { laufendeAufgabe = null; vorhaben?.nachBefehl() }
+    if (!nurSanft) folgeWieder()
     return schritte
+  }
+
+  /** Nach einer Aufgabe wieder hinterher, wenn er vorher jemandem gefolgt ist. */
+  const folgeWieder = () => {
+    const ziel = folgtKumpel ? bot.players[folgtKumpel]?.entity : undefined
+    if (ziel && !laufendeAufgabe) bot.pathfinder.setGoal(new GoalHinterher(ziel), true)
   }
 
   const starteVorhaben = (zielstufe: number, nachricht: Nachricht) => {
@@ -245,6 +268,7 @@ export function starteBernard(optionen: BernardOptionen): Bot {
       ?? (optionen.direktChat ? nachricht.text.trim() : null)
     if (!text) return
     nachrichtNr++ // macht noch laufende KI-Anfragen ungültig
+    zuletztAktiv = Date.now()
     letzterKumpel = nachricht.absender
     letzteSprache = spracheFuer(nachricht)
     // Mit Claude als Kopf versteht Claude alles selbst; die festen Befehle nur, wenn ausdrücklich gewünscht
@@ -291,18 +315,19 @@ export function starteBernard(optionen: BernardOptionen): Bot {
 
   /** Chat mit Claude: Claude antwortet und steuert seinen Körper. Danach bekommt er das Ergebnis seiner Aktionen
    *  zurück und darf nachbessern, höchstens `claude.runden` Mal pro Chatnachricht. */
-  const frageClaude = async (claude: ClaudeKopf, text: string, nachricht: Nachricht, nr: number) => {
+  const frageClaude = async (claude: ClaudeKopf, text: string, nachricht: Nachricht, nr: number,
+    erste?: () => Promise<ClaudeAntwort>) => {
     const t = texte(spracheFuer(nachricht))
-    if (/^(vergiss (alles|das gespräch)|neues gespräch|forget everything|new chat)$/i.test(text.trim())) {
+    if (!erste && /^(vergiss (alles|das gespräch)|neues gespräch|forget everything|new chat)$/i.test(text.trim())) {
       claude.vergiss()
       return antworte(bot, nachricht, spracheFuer(nachricht) === 'en' ? 'Okay, fresh start!' : 'Okay, alles vergessen!')
     }
     const runden = optionen.claude?.runden ?? 3
-    let anfrage = (): Promise<ClaudeAntwort> => claude.frage(text,
-      { name: bot.username, absender: nachricht.absender, privat: nachricht.privat, welt: weltFuerClaude(nachricht.absender) }, dingAufloeser(bot))
+    let anfrage = erste ?? ((): Promise<ClaudeAntwort> => claude.frage(text,
+      { name: bot.username, absender: nachricht.absender, privat: nachricht.privat, welt: weltFuerClaude(nachricht.absender) }, dingAufloeser(bot)))
     for (let runde = 0; ; runde++) {
       const start = Date.now()
-      const denkt = runde === 0 ? setTimeout(() => { if (nr === nachrichtNr) antworte(bot, nachricht, t.moment) }, KI_DENKPAUSE_MS * 2) : undefined
+      const denkt = runde === 0 && !erste ? setTimeout(() => { if (nr === nachrichtNr) antworte(bot, nachricht, t.moment) }, KI_DENKPAUSE_MS * 2) : undefined
       const ergebnis = await anfrage()
       clearTimeout(denkt)
       optionen.protokoll?.(`Claude (Runde ${runde}): „${text}“ → ${JSON.stringify(ergebnis)} nach ${Date.now() - start} ms`)
@@ -346,6 +371,7 @@ export function starteBernard(optionen: BernardOptionen): Bot {
       holding: bot.heldItem?.name ?? 'nothing', inventory: gegenstaendeAlsIds(bot) || 'empty',
       nametag: eigenerName(), operator: opStufe() >= 2 ? `yes, level ${opStufe()} (admin: commands work)` : 'no (normal player, commands fail)',
       selfDefence: verteidigung.an ? 'on' : 'off', currentTask: laufendeAufgabe ? 'busy' : vorhaben ? vorhaben.beschreibe() : 'idle',
+      following: folgtKumpel ?? 'nobody', longTermGoal: langzeitZiel || 'none yet',
       speaker: spieler ? { position: runde(spieler.position), distance: Number(spieler.position.distanceTo(p).toFixed(1)) } : 'not in sight',
       nearby: umgebung,
     }
@@ -374,12 +400,17 @@ export function starteBernard(optionen: BernardOptionen): Bot {
         return bestaetige(bot, nachricht, spracheFuer(nachricht) === 'en'
           ? (befehl.an ? 'Self-defence on.' : 'Okay, I won\'t fight.') : (befehl.an ? 'Selbstverteidigung an.' : 'Okay, ich kämpfe nicht.'))
       case 'stopp':
+        folgtKumpel = null
         brichAb()
         bot.clearControlStates()
         vorhaben?.pausiere()
         return bestaetige(bot, nachricht, vorhaben ? 'Okay, ich bleib hier, bis du „mach weiter“ sagst.' : texte(spracheFuer(nachricht)).stopp)
       case 'vorhaben':
         return starteVorhaben(befehl.zielstufe, nachricht)
+      case 'ziel':
+        langzeitZiel = befehl.text
+        if (optionen.zielDatei) writeFileSync(optionen.zielDatei, langzeitZiel + '\n')
+        return bestaetige(bot, nachricht, langzeitZiel ? `Neues Ziel: ${langzeitZiel}` : 'Okay, kein Ziel mehr.')
       default: {
         brichAb() // ein neuer Befehl ersetzt den laufenden
         vorhaben?.unterbrich() // und das Vorhaben wartet darunter
@@ -396,6 +427,81 @@ export function starteBernard(optionen: BernardOptionen): Bot {
 
   bot.on('chat', (absender, text) => verarbeite({ absender, text, privat: false }))
   bot.on('whisper', (absender, text) => verarbeite({ absender, text, privat: true }))
+  // ---------- Ereignisse an Claude: Geschenke, Leerlauf ----------
+
+  /** Der Kumpel, um den es gerade geht: dem er folgt, sonst der nächste, der online ist. */
+  const kumpelInDerNaehe = (): string | null => {
+    if (folgtKumpel && bot.players[folgtKumpel]) return folgtKumpel
+    const da = optionen.kumpel.map(k => Object.values(bot.players).find(p => p.username.toLowerCase() === k.toLowerCase())).filter(p => p?.entity)
+    da.sort((a, b) => a!.entity!.position.distanceTo(bot.entity.position) - b!.entity!.position.distanceTo(bot.entity.position))
+    return da[0]?.username ?? null
+  }
+
+  const ereignisAnClaude = (text: string) => {
+    const kumpel = kumpelInDerNaehe()
+    if (!kopf || !kumpel) return
+    const nachricht: Nachricht = { absender: kumpel, text: '', privat: false, fluestern: optionen.fluestern }
+    zuletztAktiv = Date.now()
+    void frageClaude(kopf, text, nachricht, nachrichtNr, () => kopf.ereignis(text, weltFuerClaude(kumpel), dingAufloeser(bot)))
+  }
+
+  // Items, die ein Kumpel in seiner Nähe fallen lässt: hinlaufen und aufheben; danach Claude Bescheid geben
+  let geschenke: string[] = []
+  let geschenkMeldung: ReturnType<typeof setTimeout> | undefined
+  bot.on('itemDrop', (item) => {
+    if (!kopf || laufendeAufgabe && !folgtKumpel) return
+    const nah = optionen.kumpel.some(k => {
+      const e = bot.players[k]?.entity
+      return e && e.position.distanceTo(item.position) < 5
+    })
+    if (!nah || item.position.distanceTo(bot.entity.position) > 12) return
+    setTimeout(() => { // Geworfenes kann man erst nach 2 s aufheben
+      if (!bot.entities[item.id]) return
+      bot.pathfinder.setGoal(new goals.GoalNear(item.position.x, item.position.y, item.position.z, 0.5))
+      setTimeout(() => folgeWieder(), 4000)
+    }, 2100)
+  })
+  bot.on('playerCollect', (sammler, item) => {
+    if (sammler !== bot.entity || !kopf) return
+    const ding = (item as unknown as { getDroppedItem?: () => { name: string; count: number } | null }).getDroppedItem?.()
+    if (!ding) return
+    geschenke.push(`${ding.count}× ${ding.name}`)
+    clearTimeout(geschenkMeldung)
+    geschenkMeldung = setTimeout(() => { // mehrere Items zusammenfassen
+      const liste = geschenke.join(', ')
+      geschenke = []
+      const kumpel = kumpelInDerNaehe()
+      if (kumpel && bot.players[kumpel]?.entity && bot.players[kumpel]!.entity!.position.distanceTo(bot.entity.position) < 8) {
+        ereignisAnClaude(`[event] ${kumpel} dropped items for you and you picked them up: ${liste}`)
+      }
+    }, 1500)
+  })
+
+  // Nicht nur rumstehen: Spieler anschauen, ein bisschen herumlaufen, im Leerlauf zum langfristigen Ziel
+  let zuletztAktiv = Date.now()
+  let ruhePunkt = bot.entity?.position?.clone()
+  let naechsterSchlender = Date.now() + 20_000
+  let leerlaufGefragt = 0
+  const leerlaufMs = (optionen.claude?.leerlauf_minuten ?? 5) * 60_000
+  setInterval(() => {
+    if (!bot.entity) return
+    if (laufendeAufgabe || folgtKumpel || vorhaben) { zuletztAktiv = Date.now(); ruhePunkt = bot.entity.position.clone(); return }
+    if (bot.pathfinder.isMoving()) return // schlendert gerade, der Ruhepunkt bleibt
+    const naechster = bot.nearestEntity(e => e.type === 'player' && e.position.distanceTo(bot.entity.position) < 12)
+    if (naechster) void bot.lookAt(naechster.position.offset(0, naechster.height * 0.9, 0))
+    if (Date.now() > naechsterSchlender && ruhePunkt) {
+      naechsterSchlender = Date.now() + 25_000 + Math.random() * 35_000
+      const ziel = ruhePunkt.offset((Math.random() - 0.5) * 10, 0, (Math.random() - 0.5) * 10)
+      bot.pathfinder.setGoal(new goals.GoalNear(ziel.x, ziel.y, ziel.z, 1))
+    }
+    if (kopf && leerlaufMs > 0 && Date.now() - zuletztAktiv > leerlaufMs && Date.now() - leerlaufGefragt > leerlaufMs && kumpelInDerNaehe()) {
+      leerlaufGefragt = Date.now()
+      ereignisAnClaude(langzeitZiel
+        ? `[idle] You have had nothing to do for ${Math.round((Date.now() - zuletztAktiv) / 60000)} minutes. Your long-term goal: ${langzeitZiel}. Take the next small step (actions), or say nothing.`
+        : '[idle] You have had nothing to do for a while and no long-term goal. Pick a small, useful goal near your friend (set_goal) and start, or say nothing.')
+    }
+  }, 4000)
+
   bot.on('death', () => {
     brichAb()
     if (vorhaben) return vorhaben.nachTod(inventarVorDemTod()) // respawnt von selbst und macht weiter

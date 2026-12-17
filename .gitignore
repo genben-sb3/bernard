@@ -16,3 +16,5 @@ server-test/
 plugin/libs/
 logs/
 .scratch/tmp/
+config/claude-sitzung.json
+config/claude-ziel.txt
