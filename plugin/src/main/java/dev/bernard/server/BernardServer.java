@@ -158,6 +158,11 @@ public final class BernardServer extends JavaPlugin implements Listener {
         Kastell kastell = new Kastell(this);
         Bukkit.getPluginManager().registerEvents(kastell, this);
         getCommand("kastell").setExecutor(kastell);
+        Bukkit.getScheduler().runTaskTimer(this, kastell::pruefeTrichter, 20, 10);
+        NetherReich reich = new NetherReich(this, kastell::darf);
+        Bukkit.getPluginManager().registerEvents(reich, this);
+        Bukkit.getScheduler().runTaskTimer(this, reich, 40, 20);
+        kastell.reich(reich);
 
         ShapedRecipe rezept = new ShapedRecipe(new NamespacedKey(this, "zipfelmuetze"), Zipfelmuetze.neu());
         rezept.shape("  R", " R ", "WWW");

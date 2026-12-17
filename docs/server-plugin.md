@@ -54,6 +54,16 @@ Spieler brauchen keinen Mod. Der Server bietet beim Beitreten ein kleines Ressou
 - Plugin `Kastell.java`: für andere unzerstörbar und nicht betretbar, Elytra-Sperre im Luftraum (Kasten + 96), keine
   Teleports hinein, kein Fallschaden drinnen. Geheimer Eingang von unten: Ducken + Rechtsklick auf den Geheimgang-Block.
   Befehle: `/kastell [geheimgang|rueckweg|ankunft|schaetze|besitzer add|remove <spieler>|info]`.
+- **Lonedges Reich** (`NetherReich.java`, BoyBen2026 heißt im Spiel „Lonedge“): keine Gold-, Quarz- und Netherit-Erze im
+  Nether (Datapack für neue Chunks, Plugin säubert alte beim Laden), Kräfte und friedliche Mobs für den Herrscher,
+  Titel beim Betreten, Herrscherkompass (`/kastell kompass`) meldet Eindringlinge, ein Zehntel Tribut auf alles, was
+  andere im Nether abbauen (`/kastell tribut`), Grenze (`/kastell grenze offen|zu`). Wer sich zum Kastell teleportieren
+  will, wird geblendet und weit weg im Nether abgesetzt.
+- **Kerker** (`spawn/baue_kerker.py`): Todesaufzug (Blasensäule) von der Höhle bei −120/85/0 mit Karmesintür hinauf in den
+  Vorraum; wer nicht auf der Liste steht, stirbt beim Betreten. Tresortür öffnet nur das Banner von Lonedge
+  (`/kastell banner`, auf den Trichter werfen). 120 Doppeltruhen voll Netherit-, Gold- und Quarzblöcken
+  (`/kastell kerker` füllt nach). Der Leitstein im Vorraum führt ins Kastell, `/kastell rueckweg` setzt den Weg zurück.
+  Prüfen: `npx tsx sim/test-kerker.ts`.
 - Einfügen: `sim/kastell-einfuegen.ts`. Prüfen: `npx tsx sim/test-kastell.ts` (Testwelt mit eingefügter Zitadelle).
 - Sicherung des Nethers vor dem Umbau: `~/.cache/bernard-backup/vor-kastell-20261217-1213`.
 

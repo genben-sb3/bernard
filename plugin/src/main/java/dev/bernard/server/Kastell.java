@@ -69,9 +69,14 @@ final class Kastell implements Listener, CommandExecutor {
     private static final int RAND = 96; // so weit um den Kasten herum gilt die Elytra-Sperre
 
     private final Plugin plugin;
+    private NetherReich reich;
 
     Kastell(Plugin plugin) {
         this.plugin = plugin;
+    }
+
+    void reich(NetherReich r) {
+        this.reich = r;
     }
 
     private ConfigurationSection c() {
@@ -202,8 +207,36 @@ final class Kastell implements Listener, CommandExecutor {
         if (darf(e.getPlayer()) || e.getCause() == PlayerTeleportEvent.TeleportCause.COMMAND) return;
         if (imLuftraum(e.getTo()) && !imLuftraum(e.getFrom()) || drin(e.getTo()) && !drin(e.getFrom())) {
             e.setCancelled(true);
-            e.getPlayer().sendActionBar(Component.text("Dorthin kommst du nicht.", NamedTextColor.DARK_PURPLE));
+            blendeUndVersetze(e.getPlayer());
         }
+    }
+
+    /** Wer sich zum Kastell teleportieren will, sieht kurz schwarz und landet irgendwo weit weg im Nether. */
+    private void blendeUndVersetze(Player p) {
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.BLINDNESS, 60, 0, false, false, false));
+        p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, 80, 0, false, false, false));
+        p.playSound(p.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, 0.6f, 0.5f);
+        World w = nether();
+        if (w == null) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> versetze(p, w, 0), 10);
+    }
+
+    private void versetze(Player p, World w, int versuch) {
+        if (!p.isOnline() || versuch > 12) return;
+        ThreadLocalRandom r = ThreadLocalRandom.current();
+        double winkel = r.nextDouble() * 2 * Math.PI, abstand = 400 + r.nextDouble() * 600;
+        int x = (int) (Math.cos(winkel) * abstand), z = (int) (Math.sin(winkel) * abstand);
+        w.getChunkAtAsync(x >> 4, z >> 4).thenAccept(ch -> {
+            for (int y = 100; y > 32; y--) {
+                Block fuss = w.getBlockAt(x, y, z), kopf = fuss.getRelative(0, 1, 0), boden = fuss.getRelative(0, -1, 0);
+                if (fuss.isEmpty() && kopf.isEmpty() && boden.getType().isSolid() && boden.getType() != Material.MAGMA_BLOCK) {
+                    p.teleportAsync(fuss.getLocation().add(0.5, 0, 0.5), PlayerTeleportEvent.TeleportCause.PLUGIN);
+                    p.sendActionBar(Component.text("Du weißt nicht mehr, wo du bist.", NamedTextColor.DARK_PURPLE));
+                    return;
+                }
+            }
+            versetze(p, w, versuch + 1);
+        });
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -224,9 +257,12 @@ final class Kastell implements Listener, CommandExecutor {
         e.setCancelled(true);
         Location ziel = hinauf ? punkt("ankunft") : b.getLocation().add(0.5, 0, 0.5);
         if (hinab) {
-            Block unten = block("geheimgang");
-            if (unten == null) return;
-            ziel = unten.getLocation().add(0.5, -2, 0.5); // unter den Geheimgang-Block an der Decke
+            ziel = punkt("vorraum"); // in den Vorraum des Kerkers
+            if (ziel == null) {
+                Block unten = block("geheimgang");
+                if (unten == null) return;
+                ziel = unten.getLocation().add(0.5, -2, 0.5);
+            }
             ziel.setDirection(p.getLocation().getDirection());
         }
         if (ziel == null) {
@@ -239,6 +275,110 @@ final class Kastell implements Listener, CommandExecutor {
             p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.6f, 0.8f);
             p.sendActionBar(Component.text(hinauf ? "Willkommen zu Hause, Herr des Nethers." : "Hinab in dein Reich.", NamedTextColor.LIGHT_PURPLE));
         });
+    }
+
+    // ---------- Todesaufzug und Tresortür ----------
+
+    /** Im Todesaufzug: [x, yVon, z, yBis]. Wer nicht auf der Liste steht und hineingeht, stirbt sofort. */
+    private boolean imAufzug(Location o) {
+        List<Integer> a = c() == null ? List.of() : c().getIntegerList("aufzug");
+        return a.size() == 4 && o != null && o.getWorld() != null && o.getWorld().equals(nether()) && o.getBlockX() == a.get(0)
+            && o.getBlockZ() == a.get(2) && o.getBlockY() >= a.get(1) && o.getBlockY() <= a.get(3);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void aufzug(PlayerMoveEvent e) {
+        Player p = e.getPlayer();
+        if (p.isDead() || darf(p) || p.getGameMode() == GameMode.SPECTATOR || !imAufzug(e.getTo())) return;
+        p.getWorld().strikeLightningEffect(p.getLocation());
+        p.setHealth(0);
+        plugin.getLogger().info(p.getName() + " ist im Todesaufzug gestorben.");
+    }
+
+    /** Das Lonedge-Banner: der Schlüssel zur Tresortür. */
+    static ItemStack banner() {
+        ItemStack b = ItemStack.of(Material.BLACK_BANNER);
+        b.editMeta(org.bukkit.inventory.meta.BannerMeta.class, m -> {
+            m.addPattern(new org.bukkit.block.banner.Pattern(org.bukkit.DyeColor.RED, org.bukkit.block.banner.PatternType.SKULL));
+            m.addPattern(new org.bukkit.block.banner.Pattern(org.bukkit.DyeColor.PURPLE, org.bukkit.block.banner.PatternType.BORDER));
+            m.addPattern(new org.bukkit.block.banner.Pattern(org.bukkit.DyeColor.RED, org.bukkit.block.banner.PatternType.TRIANGLES_BOTTOM));
+        });
+        b.setData(DataComponentTypes.ITEM_NAME, Component.text("Banner von Lonedge", NamedTextColor.DARK_RED).decorate(TextDecoration.BOLD));
+        b.editPersistentDataContainer(pdc -> pdc.set(SCHLUESSEL, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1));
+        return b;
+    }
+
+    static final NamespacedKey SCHLUESSEL = new NamespacedKey("bernard", "tresorschluessel");
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void bannerEinwerfen(org.bukkit.event.inventory.InventoryPickupItemEvent e) {
+        Block trichter = block("tresortrichter");
+        if (trichter == null || !(e.getInventory().getHolder() instanceof org.bukkit.block.Hopper h) || !h.getBlock().equals(trichter)) return;
+        e.setCancelled(true); // der Tresortrichter schluckt nie etwas
+        org.bukkit.entity.Item item = e.getItem();
+        boolean schluessel = item.getItemStack().getPersistentDataContainer().has(SCHLUESSEL);
+        Player wer = item.getThrower() == null ? null : Bukkit.getPlayer(item.getThrower());
+        if (!schluessel || wer == null || !darf(wer)) return;
+        item.remove();
+        wer.getInventory().addItem(item.getItemStack()).values().forEach(rest -> wer.getWorld().dropItem(wer.getLocation(), rest));
+        oeffneTresor();
+    }
+
+    /** Zweimal pro Sekunde: Ein Schlüssel-Banner, das auf oder neben dem Tresortrichter liegt, zählt als eingeworfen. */
+    void pruefeTrichter() {
+        Block trichter = block("tresortrichter");
+        if (trichter == null || !trichter.getChunk().isLoaded()) return;
+        for (var en : trichter.getWorld().getNearbyEntities(trichter.getLocation().add(0.5, 1, 0.5), 1.5, 1.5, 1.5)) {
+            if (!(en instanceof org.bukkit.entity.Item item) || !item.getItemStack().getPersistentDataContainer().has(SCHLUESSEL)) continue;
+            Player wer = item.getThrower() == null ? null : Bukkit.getPlayer(item.getThrower());
+            if (wer == null || !darf(wer)) continue;
+            item.remove();
+            wer.getInventory().addItem(item.getItemStack()).values().forEach(rest -> wer.getWorld().dropItem(wer.getLocation(), rest));
+            oeffneTresor();
+        }
+    }
+
+    private void oeffneTresor() {
+        Block tuer = block("tresortuer");
+        if (tuer == null) return;
+        for (Block b : new Block[] {tuer, tuer.getRelative(0, 1, 0)}) {
+            if (b.getBlockData() instanceof org.bukkit.block.data.type.Door d) {
+                d.setOpen(true);
+                b.setBlockData(d, false);
+            }
+        }
+        tuer.getWorld().playSound(tuer.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 1f, 0.6f);
+        tuer.getWorld().playSound(tuer.getLocation(), Sound.BLOCK_VAULT_OPEN_SHUTTER, 1f, 0.8f);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            for (Block b : new Block[] {tuer, tuer.getRelative(0, 1, 0)}) {
+                if (b.getBlockData() instanceof org.bukkit.block.data.type.Door d) {
+                    d.setOpen(false);
+                    b.setBlockData(d, false);
+                }
+            }
+            tuer.getWorld().playSound(tuer.getLocation(), Sound.BLOCK_IRON_DOOR_CLOSE, 1f, 0.6f);
+        }, 100);
+    }
+
+    /** Füllt jede Truhe im Kerker randvoll mit Netherit-, Gold- oder Quarzblöcken (eine Sorte pro Doppeltruhe). */
+    private int fuelleKerker() {
+        List<Integer> k = c() == null ? List.of() : c().getIntegerList("kerker");
+        World w = nether();
+        if (k.size() != 6 || w == null) return -1;
+        BoundingBox box = new BoundingBox(k.get(0), k.get(1), k.get(2), k.get(3) + 1, k.get(4) + 1, k.get(5) + 1);
+        Material[] sorten = {Material.NETHERITE_BLOCK, Material.GOLD_BLOCK, Material.QUARTZ_BLOCK};
+        int n = 0;
+        for (int cx = k.get(0) >> 4; cx <= k.get(3) >> 4; cx++) for (int cz = k.get(2) >> 4; cz <= k.get(5) >> 4; cz++) {
+            for (var t : w.getChunkAt(cx, cz).getTileEntities()) {
+                if (!(t instanceof org.bukkit.block.Chest ch) || !box.contains(ch.getLocation().toVector())) continue;
+                Material sorte = sorten[Math.floorMod(ch.getX() / 2 * 7 + ch.getY() * 3 + ch.getZ(), sorten.length)];
+                var inv = ch.getSnapshotInventory();
+                for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, ItemStack.of(sorte, 64));
+                ch.update();
+                n++;
+            }
+        }
+        return n;
     }
 
     // ---------- Schätze ----------
@@ -381,6 +521,44 @@ final class Kastell implements Listener, CommandExecutor {
                 plugin.saveConfig();
                 sender.sendMessage(Component.text(args[2] + (args[1].equalsIgnoreCase("add") ? " darf jetzt ins Kastell." : " darf nicht mehr ins Kastell."), NamedTextColor.GREEN));
             }
+            case "banner" -> {
+                if (p != null) p.getInventory().addItem(banner());
+                sender.sendMessage(Component.text("Dein Banner: wirf es (Q) auf den Tresortrichter, dann öffnet sich die Tür für 5 Sekunden.", NamedTextColor.DARK_RED));
+            }
+            case "kerker" -> {
+                int n = fuelleKerker();
+                sender.sendMessage(Component.text(n < 0 ? "Kein Kerker eingerichtet (kastell.kerker)." : n + " Truhenhälften im Kerker randvoll gefüllt.", NamedTextColor.GOLD));
+            }
+            case "einrichten" -> { // von baue_kerker.py: /kastell einrichten <schlüssel> <zahlen …>
+                if (!sender.isOp() || args.length < 3) return true;
+                List<Double> zahlen = new ArrayList<>();
+                for (int i = 2; i < args.length; i++) zahlen.add(Double.parseDouble(args[i]));
+                if (List.of("aufzug", "kerker").contains(args[1])) plugin.getConfig().set("kastell." + args[1], zahlen.stream().map(Double::intValue).toList());
+                else plugin.getConfig().set("kastell." + args[1], zahlen);
+                plugin.saveConfig();
+                sender.sendMessage(Component.text("kastell." + args[1] + " = " + zahlen, NamedTextColor.GREEN));
+            }
+            case "kompass" -> {
+                if (p != null) p.getInventory().addItem(NetherReich.kompass());
+                sender.sendMessage(Component.text("Der Herrscherkompass zeigt dir jeden Eindringling im Nether.", NamedTextColor.DARK_RED));
+            }
+            case "tribut" -> {
+                int n = p == null || reich == null ? 0 : reich.tributAbholen(p);
+                sender.sendMessage(Component.text(n + " Stapel Tribut abgeholt.", NamedTextColor.GOLD));
+            }
+            case "grenze" -> {
+                boolean zu = args.length > 1 ? args[1].equalsIgnoreCase("zu") : !plugin.getConfig().getBoolean("kastell.grenze_zu", false);
+                plugin.getConfig().set("kastell.grenze_zu", zu);
+                plugin.saveConfig();
+                sender.sendMessage(Component.text(zu ? "Die Grenze zum Nether ist geschlossen: nur Herrscher kommen durch Portale hinein."
+                    : "Die Grenze zum Nether ist offen. Der Kompass meldet jeden Eindringling.", NamedTextColor.DARK_RED));
+            }
+            case "erze" -> { // geladene Nether-Chunks sofort säubern (sonst passiert es beim nächsten Laden)
+                World w = nether();
+                int n = 0;
+                if (w != null) for (org.bukkit.Chunk ch : w.getLoadedChunks()) n += NetherReich.entferneErze(ch);
+                sender.sendMessage(Component.text(n + " Erzblöcke entfernt.", NamedTextColor.GOLD));
+            }
             case "schaetze" -> {
                 int n = fuelle(sender);
                 sender.sendMessage(Component.text(n < 0 ? "Kein Kastell eingerichtet." : n + " leere Truhen und Fässer mit Schätzen gefüllt.", NamedTextColor.GOLD));
@@ -393,7 +571,7 @@ final class Kastell implements Listener, CommandExecutor {
             default -> {
                 Location ziel = punkt("ankunft");
                 if (p == null || ziel == null) {
-                    sender.sendMessage(Component.text("/kastell [geheimgang|rueckweg|ankunft|schaetze|besitzer|info]", NamedTextColor.YELLOW));
+                    sender.sendMessage(Component.text("/kastell [geheimgang|rueckweg|ankunft|schaetze|banner|kerker|kompass|tribut|grenze|erze|besitzer|info]", NamedTextColor.YELLOW));
                     return true;
                 }
                 p.teleportAsync(ziel, PlayerTeleportEvent.TeleportCause.PLUGIN);

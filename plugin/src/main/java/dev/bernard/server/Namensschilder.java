@@ -49,8 +49,20 @@ final class Namensschilder implements CommandExecutor, Listener {
             return true;
         }
         Player ziel = finde(args[0]);
-        if (ziel == null) {
-            sender.sendMessage(Component.text("Spieler " + args[0] + " ist nicht da.", NamedTextColor.RED));
+        if (ziel == null) { // offline: nur vormerken, beim nächsten Beitreten gilt der Name
+            org.bukkit.OfflinePlayer weg = Bukkit.getOfflinePlayerIfCached(args[0]);
+            if (weg == null || !ERLAUBT.matcher(args[1]).matches() && !args[1].equalsIgnoreCase("reset")) {
+                sender.sendMessage(Component.text("Spieler " + args[0] + " war noch nie hier (oder der Name ist ungültig).", NamedTextColor.RED));
+                return true;
+            }
+            if (args[1].equalsIgnoreCase("reset")) {
+                daten.set(weg.getUniqueId().toString(), null);
+            } else {
+                daten.set(weg.getUniqueId() + ".echt", weg.getName());
+                daten.set(weg.getUniqueId() + ".anzeige", args[1]);
+            }
+            speichere();
+            sender.sendMessage(Component.text(weg.getName() + " ist offline; beim nächsten Beitreten heißt er " + (args[1].equalsIgnoreCase("reset") ? weg.getName() : args[1]) + ".", NamedTextColor.GREEN));
             return true;
         }
         String echt = echterName(ziel);

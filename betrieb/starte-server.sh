@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 JAVA=.tools/java/bin/java
 laeuft() { pgrep -f -- "$1" >/dev/null || return 1; }
-if ! laeuft "[p]aper.jar --nogui"; then
+if ! laeuft "[-]Xmx[0-9]G -jar ../server/paper.jar"; then
   # Umleitungen am ganzen Unterprozess, sonst hält er die Ausgabe dieses Skripts offen und es kehrt nicht zurück
   (cd server-spiel && exec setsid nice -n 10 ../$JAVA -Xmx3G -jar ../server/paper.jar --nogui) > server-spiel/logs/konsole.log 2>&1 < /dev/null &
   echo "Paper startet …"

@@ -65,7 +65,7 @@ commands:
     usage: /farm liste | material <id> | bauen <id>
   kastell:
     description: Für die Besitzer des Kastells
-    usage: /kastell [geheimgang|rueckweg|ankunft|schaetze|besitzer add|remove <spieler>|info]
+    usage: /kastell [geheimgang|rueckweg|ankunft|schaetze|banner|kerker|kompass|tribut|grenze offen|zu|erze|besitzer add|remove <spieler>|info]
 permissions:
   bernard.nametag:
     description: Namensschilder ändern
