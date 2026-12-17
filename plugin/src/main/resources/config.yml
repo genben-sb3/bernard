@@ -73,3 +73,9 @@ kastell:
   kasten: [-205, 128, -156, 204, 511, 156]   # minX minY minZ maxX maxY maxZ im Nether
   besitzer:
     - 329ae685-4687-49a9-accc-bb05d3af946a   # BoyBen2026
+
+# Lonedges Armee für den Film: Stärke (Reserve), wie viele gleichzeitig jagen, Film-Modus (/film an|aus)
+armee:
+  staerke: 3000
+  gleichzeitig: 40
+  film: false

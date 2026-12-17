@@ -163,6 +163,19 @@ public final class BernardServer extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(reich, this);
         Bukkit.getScheduler().runTaskTimer(this, reich, 40, 20);
         kastell.reich(reich);
+        Armee armee = new Armee(this, kastell::darf, regeln::istKi);
+        Bukkit.getPluginManager().registerEvents(armee, this);
+        Bukkit.getScheduler().runTaskTimer(this, armee, 60, 40);
+        getCommand("film").setExecutor(armee);
+        getCommand("armee").setExecutor(armee);
+        regeln.filmFeind(armee::filmFeind);
+
+        // Befehle: erklärt (/hilfe) oder unsichtbar
+        Set<String> cheatListe = Set.copyOf(getConfig().getStringList("cheats_erlaubt"));
+        Hilfe hilfe = new Hilfe(this, regeln::istKi, kastell::darf, p -> cheatListe.contains(p.getUniqueId().toString()));
+        Bukkit.getPluginManager().registerEvents(hilfe, this);
+        getCommand("hilfe").setExecutor(hilfe);
+        for (Player p : Bukkit.getOnlinePlayers()) hilfe.verteileRechte(p);
 
         ShapedRecipe rezept = new ShapedRecipe(new NamespacedKey(this, "zipfelmuetze"), Zipfelmuetze.neu());
         rezept.shape("  R", " R ", "WWW");

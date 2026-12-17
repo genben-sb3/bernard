@@ -34,11 +34,17 @@ final class Schutzregeln implements Listener {
     private static final Set<Material> GEBANNT = Set.of(Material.END_CRYSTAL, Material.RESPAWN_ANCHOR);
 
     private final Set<String> kiBots;
+    /** Film-Modus: Eindringlinge im Nether, die KI-Bots angreifen dürfen und umgekehrt (siehe Armee). */
+    private java.util.function.Predicate<Player> filmFeind = p -> false;
     private final Function<Player, String> echterName;
 
     Schutzregeln(Set<String> kiBots, Function<Player, String> echterName) {
         this.kiBots = kiBots;
         this.echterName = echterName;
+    }
+
+    void filmFeind(java.util.function.Predicate<Player> wer) {
+        this.filmFeind = wer;
     }
 
     boolean istKi(Entity e) {
@@ -98,6 +104,8 @@ final class Schutzregeln implements Listener {
         }
         Entity angreifer = ursache instanceof Projectile pr && pr.getShooter() instanceof Entity schuetze ? schuetze : ursache;
         if (!(angreifer instanceof Player) || !(e.getEntity() instanceof Player)) return;
-        if (istKi(angreifer) != istKi(e.getEntity())) e.setCancelled(true); // KI ↔ Spieler: gegenseitig unverwundbar
+        if (istKi(angreifer) == istKi(e.getEntity())) return;
+        Player mensch = (Player) (istKi(angreifer) ? e.getEntity() : angreifer);
+        if (!filmFeind.test(mensch)) e.setCancelled(true); // KI ↔ Spieler: unverwundbar, außer im Film gegen Eindringlinge
     }
 }

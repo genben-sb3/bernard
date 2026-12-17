@@ -136,6 +136,10 @@ export function starteVerteidigung(bot: Bot, kumpel: readonly string[], an: bool
     },
     stopp() { beendeJagd('abgebrochen') },
     finde(wort) {
+      // Ein Spielername (nie ein Kumpel): nur für Filmszenen; ob es wirkt, entscheidet der Server (Film-Modus)
+      const spieler = Object.values(bot.entities).find(e => e.type === 'player' && e !== bot.entity
+        && (e.username ?? '').toLowerCase() === wort.toLowerCase() && darfAngreifen(e) && lebt(e))
+      if (spieler) return spieler
       const w = wort.toLowerCase().replace(/^minecraft:/, '').replace(/s$/, '')
       const alle = /^(feind|monster|mob|hostile|enemy|nearest_hostile|gegner)$/.test(w)
       return Object.values(bot.entities)

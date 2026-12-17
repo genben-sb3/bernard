@@ -64,6 +64,14 @@ Spieler brauchen keinen Mod. Der Server bietet beim Beitreten ein kleines Ressou
   (`/kastell banner`, auf den Trichter werfen). 120 Doppeltruhen voll Netherit-, Gold- und Quarzblöcken
   (`/kastell kerker` füllt nach). Der Leitstein im Vorraum führt ins Kastell, `/kastell rueckweg` setzt den Weg zurück.
   Prüfen: `npx tsx sim/test-kerker.ts`.
+- **Film-Modus und Armee** (`Armee.java`): `/film an|aus`. Im Film jagen Soldaten (Zombies in Netherit mit rotem Trim,
+  Schild mit Lonedges Banner) jeden Eindringling im Nether, höchstens `armee.gleichzeitig` (40) auf einmal, aus einer
+  Reserve von `armee.staerke` (3000). `/armee aufmarsch [n]` stellt bis zu 200 Statisten ohne KI auf, `/armee weg`.
+  Claude darf im Film auf Lonedges Befehl Eindringlinge angreifen (`Schutzregeln.filmFeind`), sonst nie.
+  Achtung: Schwierigkeit gilt pro Dimension; auf Friedlich verschwinden die Soldaten. Prüfen: `npx tsx sim/test-film.ts`.
+- **Befehle erklärt oder unsichtbar** (`Hilfe.java`): `/hilfe` (auch `/help`) erklärt alles für Spieler. Herrscher-,
+  Admin- und Bot-Befehle haben Berechtigungen (`bernard.herrscher|admin|ki|cheats`), Präfix-Doppel und `/plugins`
+  `/version` werden aus der Befehlsliste gefiltert.
 - Einfügen: `sim/kastell-einfuegen.ts`. Prüfen: `npx tsx sim/test-kastell.ts` (Testwelt mit eingefügter Zitadelle).
 - Sicherung des Nethers vor dem Umbau: `~/.cache/bernard-backup/vor-kastell-20261217-1213`.
 

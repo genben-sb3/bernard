@@ -16,9 +16,11 @@ commands:
   optag:
     description: Das rote [OP] vor dem eigenen Namen zeigen oder verstecken
     usage: /optag <an|aus> [spieler]
+    permission: bernard.admin
   cheats:
     description: Anti-Cheat für dich aus- oder einschalten (nur für freigeschaltete Spieler)
     usage: /cheats [an|aus]
+    permission: bernard.cheats
   etp:
     description: Mit der Turbo-Elytra teleportieren (ohne Angaben öffnet sich das Fenster)
     usage: /etp <x> [y] <z>
@@ -43,6 +45,7 @@ commands:
   bauwerk:
     description: Bauwerke speichern und vergeben (OPs)
     usage: /bauwerk speichern <id> x1 y1 z1 x2 y2 z2 [welt] | geben <id> [spieler]
+    permission: bernard.admin
   zahlen:
     description: Geld an einen Spieler überweisen
     usage: /zahlen <spieler> <betrag>
@@ -54,19 +57,46 @@ commands:
   geheimhaendler:
     description: Geheime Händler aufstellen (OPs)
     usage: /geheimhaendler setzen <id> [x y z blick] | liste
+    permission: bernard.admin
   geheimtuer:
     description: Die Geheimtür festlegen (OPs)
     usage: /geheimtuer setzen x1 y1 z1 x2 y2 z2 [offen-block]
+    permission: bernard.admin
   spawnspiel:
     description: Parkour-Bestzeiten; OPs legen Parkour und Schneeballarena fest
     usage: /spawnspiel rekorde | parkour start|ziel x y z | arena x1 y1 z1 x2 y2 z2
   farm:
     description: Redstone-Farmen bauen (für KI-Bots wie Claude und OPs)
     usage: /farm liste | material <id> | bauen <id>
+    permission: bernard.ki
   kastell:
     description: Für die Besitzer des Kastells
     usage: /kastell [geheimgang|rueckweg|ankunft|schaetze|banner|kerker|kompass|tribut|grenze offen|zu|erze|besitzer add|remove <spieler>|info]
+    permission: bernard.herrscher
+  film:
+    description: Film-Modus an/aus (Herrscher und OPs)
+    usage: /film an|aus
+    permission: bernard.herrscher
+  armee:
+    description: Lonedges Armee (Herrscher und OPs)
+    usage: /armee aufmarsch [anzahl] | weg | reserve [zahl]
+    permission: bernard.herrscher
+  hilfe:
+    description: Erklärt alle Befehle, die du hier benutzen kannst
+    aliases: [help, befehle]
 permissions:
+  bernard.admin:
+    description: Verwaltungsbefehle (Händler, Geheimtür, Bauwerke, OP-Tag)
+    default: op
+  bernard.herrscher:
+    description: Lonedges Befehle (Kastell, Film, Armee); bekommen auch die Kastell-Besitzer
+    default: op
+  bernard.ki:
+    description: Befehle nur für KI-Bots (Farmen bauen)
+    default: false
+  bernard.cheats:
+    description: /cheats, nur für Spieler in cheats_erlaubt
+    default: false
   bernard.nametag:
     description: Namensschilder ändern
     default: op

@@ -207,7 +207,7 @@ final class Spawnzone implements Listener, CommandExecutor {
         if (m.getWorld() == null) return;
         for (org.bukkit.entity.Entity e : m.getWorld().getNearbyEntities(m, radius + 2, oben, radius + 2)) {
             if (!(e instanceof org.bukkit.entity.Mob mob) || !drin(e.getLocation())) continue;
-            if (mob instanceof org.bukkit.entity.Villager || mob instanceof org.bukkit.entity.Snowman) continue;
+            if (mob instanceof org.bukkit.entity.Villager || mob instanceof org.bukkit.entity.Snowman || Armee.istSoldat(mob)) continue;
             if (mob instanceof org.bukkit.entity.Tameable t && t.isTamed()) continue; // Haustiere von Spielern (Hund, Katze …) nicht
             mob.remove();
         }
