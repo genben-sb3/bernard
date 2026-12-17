@@ -54,6 +54,9 @@ import org.bukkit.plugin.Plugin;
 final class Armee implements Listener, CommandExecutor, Runnable {
 
     static final NamespacedKey SOLDAT = new NamespacedKey("bernard", "soldat");
+    static final NamespacedKey FORMATION = new NamespacedKey("bernard", "formation");
+    private org.bukkit.Location marschZiel;
+    private Player folgt;
     private static final int PRO_EINDRINGLING = 5;
 
     private final Plugin plugin;
@@ -100,13 +103,21 @@ final class Armee implements Listener, CommandExecutor, Runnable {
         return RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).getOrThrow(NamespacedKey.minecraft(s));
     }
 
-    private static ItemStack ruestung(Material m) {
+    static ItemStack ruestung(Material m) {
         ItemStack i = ItemStack.of(m);
         i.addEnchantment(ench("protection"), 4);
         i.addEnchantment(ench("unbreaking"), 3);
         if (m == Material.NETHERITE_BOOTS) i.addEnchantment(ench("feather_falling"), 4);
         i.editMeta(ArmorMeta.class, a -> a.setTrim(new ArmorTrim(TrimMaterial.REDSTONE, TrimPattern.RIB)));
         return i;
+    }
+
+    static ItemStack schwert() {
+        ItemStack schwert = ItemStack.of(Material.NETHERITE_SWORD);
+        schwert.addEnchantment(ench("sharpness"), 5);
+        schwert.addEnchantment(ench("fire_aspect"), 2);
+        schwert.addEnchantment(ench("unbreaking"), 3);
+        return schwert;
     }
 
     static ItemStack schild() {
@@ -134,7 +145,10 @@ final class Armee implements Listener, CommandExecutor, Runnable {
             z.setRemoveWhenFarAway(false);
             z.customName(Component.text("Wache von Lonedge", NamedTextColor.DARK_RED).decorate(TextDecoration.BOLD));
             z.setCustomNameVisible(false);
-            if (stehend) z.setAI(false);
+            if (stehend) {
+                z.setAware(false); // steht still, bis man ihn marschieren lässt
+                z.getPersistentDataContainer().set(FORMATION, PersistentDataType.BYTE, (byte) 1);
+            }
             var hp = z.getAttribute(Attribute.MAX_HEALTH);
             if (hp != null) hp.setBaseValue(40);
             z.setHealth(40);
@@ -145,10 +159,7 @@ final class Armee implements Listener, CommandExecutor, Runnable {
             ausr.setChestplate(ruestung(Material.NETHERITE_CHESTPLATE));
             ausr.setLeggings(ruestung(Material.NETHERITE_LEGGINGS));
             ausr.setBoots(ruestung(Material.NETHERITE_BOOTS));
-            ItemStack schwert = ItemStack.of(Material.NETHERITE_SWORD);
-            schwert.addEnchantment(ench("sharpness"), 5);
-            schwert.addEnchantment(ench("fire_aspect"), 2);
-            ausr.setItemInMainHand(schwert);
+            ausr.setItemInMainHand(schwert());
             ausr.setItemInOffHand(schild());
             for (EquipmentSlot s : EquipmentSlot.values()) {
                 try {
@@ -168,15 +179,17 @@ final class Armee implements Listener, CommandExecutor, Runnable {
         List<Zombie> alle = new ArrayList<>();
         for (World w : Bukkit.getWorlds()) for (Zombie z : w.getEntitiesByClass(Zombie.class)) if (istSoldat(z)) alle.add(z);
         if (!film()) {
-            for (Zombie z : alle) if (z.hasAI()) z.remove(); // Aufmarsch-Formationen (ohne KI) bleiben stehen
+            for (Zombie z : alle) if (!z.getPersistentDataContainer().has(FORMATION)) z.remove(); // Formationen bleiben
+            bewegeFormation(alle);
             return;
         }
+        bewegeFormation(alle);
         int max = plugin.getConfig().getInt("armee.gleichzeitig", 40);
-        int jagend = (int) alle.stream().filter(Zombie::hasAI).count();
+        int jagend = (int) alle.stream().filter(z -> !z.getPersistentDataContainer().has(FORMATION)).count();
         for (Player e : Bukkit.getOnlinePlayers()) {
             if (!eindringling(e)) continue;
             List<Zombie> seine = new ArrayList<>();
-            for (Zombie z : alle) if (z.hasAI() && z.getWorld().equals(e.getWorld()) && z.getLocation().distanceSquared(e.getLocation()) < 64 * 64) seine.add(z);
+            for (Zombie z : alle) if (!z.getPersistentDataContainer().has(FORMATION) && z.getWorld().equals(e.getWorld()) && z.getLocation().distanceSquared(e.getLocation()) < 64 * 64) seine.add(z);
             for (Zombie z : seine) if (z.getTarget() == null || !(z.getTarget() instanceof Player)) z.setTarget(e);
             for (int i = seine.size(); i < PRO_EINDRINGLING && jagend < max && reserve() > 0; i++) {
                 Location o = platzNahe(e.getLocation());
@@ -187,6 +200,23 @@ final class Armee implements Listener, CommandExecutor, Runnable {
                 jagend++;
                 if (i == 0) e.playSound(e.getLocation(), Sound.EVENT_RAID_HORN, 1f, 0.7f);
             }
+        }
+    }
+
+    /** Formation: marschiert zum Ziel oder folgt dem Herrscher, jeder Soldat mit seinem Platz in der Reihe. */
+    private void bewegeFormation(List<Zombie> alle) {
+        Location ziel = folgt != null && folgt.isOnline() ? folgt.getLocation() : marschZiel;
+        if (ziel == null) return;
+        int i = 0;
+        for (Zombie z : alle) {
+            if (!z.getPersistentDataContainer().has(FORMATION) || !z.getWorld().equals(ziel.getWorld())) continue;
+            double seite = (i % 10 - 4.5) * 2, hinten = 3 + (i / 10) * 2;
+            double rad = Math.toRadians(ziel.getYaw());
+            Location platz = ziel.clone().add(Math.sin(rad) * hinten + Math.cos(rad) * seite, 0, -Math.cos(rad) * hinten + Math.sin(rad) * seite);
+            if (folgt == null) platz = ziel.clone().add(seite, 0, (i / 10) * 2);
+            z.setAware(true);
+            z.getPathfinder().moveTo(platz, 1.0);
+            i++;
         }
     }
 
@@ -290,6 +320,38 @@ final class Armee implements Listener, CommandExecutor, Runnable {
                 aufmarsch(p, n);
                 sender.sendMessage(Component.text(n + " Soldaten stehen bereit. /armee weg räumt sie wieder ab.", NamedTextColor.DARK_RED));
             }
+            case "marsch" -> {
+                Block b = p == null ? null : p.getTargetBlockExact(120);
+                if (b == null) {
+                    sender.sendMessage(Component.text("Schau auf den Ort, zu dem die Armee marschieren soll.", NamedTextColor.RED));
+                    return true;
+                }
+                folgt = null;
+                marschZiel = b.getLocation().add(0.5, 1, 0.5);
+                sender.sendMessage(Component.text("Die Armee marschiert.", NamedTextColor.DARK_RED));
+            }
+            case "folgen" -> {
+                folgt = p;
+                marschZiel = null;
+                sender.sendMessage(Component.text("Die Armee folgt dir.", NamedTextColor.DARK_RED));
+            }
+            case "halt" -> {
+                folgt = null;
+                marschZiel = null;
+                for (World w : Bukkit.getWorlds()) for (Zombie z : w.getEntitiesByClass(Zombie.class)) {
+                    if (z.getPersistentDataContainer().has(FORMATION)) {
+                        z.getPathfinder().stopPathfinding();
+                        z.setAware(false);
+                    }
+                }
+                sender.sendMessage(Component.text("Die Armee steht.", NamedTextColor.DARK_RED));
+            }
+            case "springen", "sprung" -> {
+                for (World w : Bukkit.getWorlds()) for (Zombie z : w.getEntitiesByClass(Zombie.class)) {
+                    if (z.getPersistentDataContainer().has(FORMATION) && z.isOnGround()) z.setVelocity(z.getVelocity().setY(0.55));
+                }
+                if (p != null) p.getWorld().playSound(p.getLocation(), Sound.ENTITY_ZOMBIE_AMBIENT, 1.5f, 0.5f);
+            }
             case "weg" -> {
                 int n = 0;
                 for (World w : Bukkit.getWorlds()) for (Zombie z : w.getEntitiesByClass(Zombie.class)) if (istSoldat(z)) {
@@ -302,7 +364,7 @@ final class Armee implements Listener, CommandExecutor, Runnable {
                 if (args.length > 1) setzeReserve(Integer.parseInt(args[1]));
                 sender.sendMessage(Component.text("Reserve: " + reserve() + " Soldaten.", NamedTextColor.DARK_RED));
             }
-            default -> sender.sendMessage(Component.text("/armee aufmarsch [anzahl] | weg | reserve [zahl]   /film an|aus", NamedTextColor.YELLOW));
+            default -> sender.sendMessage(Component.text("/armee aufmarsch [anzahl] | marsch | folgen | halt | springen | weg | reserve [zahl]   /film an|aus", NamedTextColor.YELLOW));
         }
         return true;
     }

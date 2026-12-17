@@ -79,11 +79,15 @@ commands:
     permission: bernard.herrscher
   armee:
     description: Lonedges Armee (Herrscher und OPs)
-    usage: /armee aufmarsch [anzahl] | weg | reserve [zahl]
+    usage: /armee aufmarsch [anzahl] | marsch | folgen | halt | springen | weg | reserve [zahl]
     permission: bernard.herrscher
   hilfe:
     description: Erklärt alle Befehle, die du hier benutzen kannst
     aliases: [help, befehle]
+  wache:
+    description: Lonedges Leibwache (Herrscher und OPs)
+    usage: /wache ziel <spieler> | frei | halt | folgen | ausruestung [spieler]
+    permission: bernard.herrscher
 permissions:
   bernard.admin:
     description: Verwaltungsbefehle (Händler, Geheimtür, Bauwerke, OP-Tag)

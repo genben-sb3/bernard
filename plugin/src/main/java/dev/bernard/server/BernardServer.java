@@ -168,7 +168,11 @@ public final class BernardServer extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskTimer(this, armee, 60, 40);
         getCommand("film").setExecutor(armee);
         getCommand("armee").setExecutor(armee);
-        regeln.filmFeind(armee::filmFeind);
+        Leibwache wache = new Leibwache(this, kastell::darf, regeln::istKi, namensschilder::echterName);
+        Bukkit.getPluginManager().registerEvents(wache, this);
+        Bukkit.getScheduler().runTaskTimer(this, wache, 40, 20);
+        getCommand("wache").setExecutor(wache);
+        regeln.filmFeind(p -> armee.filmFeind(p) || wache.istZiel(p));
 
         // Befehle: erklärt (/hilfe) oder unsichtbar
         Set<String> cheatListe = Set.copyOf(getConfig().getStringList("cheats_erlaubt"));

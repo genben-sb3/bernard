@@ -69,6 +69,14 @@ Spieler brauchen keinen Mod. Der Server bietet beim Beitreten ein kleines Ressou
   Reserve von `armee.staerke` (3000). `/armee aufmarsch [n]` stellt bis zu 200 Statisten ohne KI auf, `/armee weg`.
   Claude darf im Film auf Lonedges Befehl Eindringlinge angreifen (`Schutzregeln.filmFeind`), sonst nie.
   Achtung: Schwierigkeit gilt pro Dimension; auf Friedlich verschwinden die Soldaten. Prüfen: `npx tsx sim/test-film.ts`.
+- **Leibwache** (`Leibwache.java` + `src/wachen.ts`): 10 Bot-Spieler Wache1–10 (in `ki_bots` und `wachen.namen`),
+  laufen dauerhaft über `betrieb/starte-wachen.sh`. Folgen Lonedge im Ring, werden nachgeholt (andere Welt oder über
+  48 Blöcke), greifen an, wer ihn angreift, und auf Befehl `/wache ziel <spieler>` (PvP auch ohne Film-Modus),
+  `/wache frei|halt|folgen`. Befehle gehen als Systemnachricht „[wache] …“ an die Bots.
+- **Ausrüstung** (`/wache ausruestung [spieler]`, nur Herrscher und Bots): Drachenschwingen, Ewige Raketen (werden beim
+  Boosten nicht verbraucht), Lonedges Streitkolben (Dichte X, Bresche IV, Windstoß III) mit Zielhilfe: ein Schlag ins
+  Leere trifft den nächsten Gegner im Blickkegel bis 6 Blöcke, nie durch Wände.
+- **Armee bewegt sich:** `/armee folgen|marsch|halt|springen` für die Aufmarsch-Formation. Prüfen: `npx tsx sim/test-wache.ts`.
 - **Befehle erklärt oder unsichtbar** (`Hilfe.java`): `/hilfe` (auch `/help`) erklärt alles für Spieler. Herrscher-,
   Admin- und Bot-Befehle haben Berechtigungen (`bernard.herrscher|admin|ki|cheats`), Präfix-Doppel und `/plugins`
   `/version` werden aus der Befehlsliste gefiltert.

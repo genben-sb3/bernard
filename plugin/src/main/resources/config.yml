@@ -79,3 +79,7 @@ armee:
   staerke: 3000
   gleichzeitig: 40
   film: false
+
+# Lonedges Leibwache: echte Bot-Spieler (src/wachen.ts, über den Bot-Eingang). Müssen auch in ki_bots stehen.
+wachen:
+  namen: [Wache1, Wache2, Wache3, Wache4, Wache5, Wache6, Wache7, Wache8, Wache9, Wache10]
