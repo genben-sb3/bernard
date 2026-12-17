@@ -11,7 +11,7 @@ from pathlib import Path
 
 # Antworten, an denen man einen fehlgeschlagenen Befehl erkennt (auch Blöcke außerhalb der Welt)
 FEHLERWOERTER = ('Unknown', 'Incorrect', 'Invalid', 'Expected', 'Could not', 'Unbekannt', 'not loaded', 'Cannot',
-                 'Incomplete', 'Nur für', 'outside of the world', 'Position is out of')
+                 'Incomplete', 'Nur für', "Can't find", 'outside of the world', 'Position is out of')
 HARMLOS = ('Could not set the block', 'No blocks were filled')  # Block war schon so: kein Fehler
 
 

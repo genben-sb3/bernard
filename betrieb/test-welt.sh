@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 plugin/baue.sh || exit 1
 stoppe() {
   ss -ltn | grep -q ':25578 ' && node betrieb/rcon.mjs --test stop >/dev/null 2>&1
-  betrieb/warte-auf-port.sh 25568 aus 120 || pkill -f "[-]Xmx1536M -jar ../server/paper.jar"
+  betrieb/warte-auf-port.sh 25568 aus 120 || pkill -f "[-]Xmx3072M -jar ../server/paper.jar"
 }
 # Eine laufende Testwelt hätte noch das alte Plugin geladen: immer neu starten
 if ss -ltn | grep -q ':25568 '; then echo "Testwelt läuft schon, starte sie mit dem neuen Plugin neu"; stoppe; fi

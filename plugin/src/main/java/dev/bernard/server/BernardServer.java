@@ -154,6 +154,11 @@ public final class BernardServer extends JavaPlugin implements Listener {
         }, zeitung);
         getCommand("farm").setExecutor(farmbau);
 
+        // Das Kastell über dem Nether-Dach (Wyvern-Zitadelle)
+        Kastell kastell = new Kastell(this);
+        Bukkit.getPluginManager().registerEvents(kastell, this);
+        getCommand("kastell").setExecutor(kastell);
+
         ShapedRecipe rezept = new ShapedRecipe(new NamespacedKey(this, "zipfelmuetze"), Zipfelmuetze.neu());
         rezept.shape("  R", " R ", "WWW");
         rezept.setIngredient('R', Material.RED_WOOL);

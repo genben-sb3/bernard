@@ -44,6 +44,19 @@ Spieler brauchen keinen Mod. Der Server bietet beim Beitreten ein kleines Ressou
 - Prüfen in der Testwelt: `npm run test:welt` (Bot „Tester“ muss in `cheats_erlaubt` der Testwelt stehen,
   sonst verwirft Grim seine Klicks).
 
+## Das Kastell (Nether)
+
+- Die **Wyvern-Zitadelle** (HyperCreations, BuiltByBit, gekauft, nicht weitergeben: die Schematic liegt nur in
+  `plugins/WorldEdit/schematics/wyvern.schem` der Server, nicht im Repo) schwebt über dem Bedrock-Dach des Nethers,
+  Kasten −205/128/−156 bis 204/511/156. Gehört BoyBen2026 (`kastell.besitzer`).
+- `datapacks/bernard-nether` (in `<welt>/datapacks/`): Nether-Bauhöhe 512 statt 256, und das Biom `bernard:kastell`
+  (Schneeflocken, Wasser verdampft nicht). Das Biom legt `spawn/kastell_biom.py` nur über die Zitadelle.
+- Plugin `Kastell.java`: für andere unzerstörbar und nicht betretbar, Elytra-Sperre im Luftraum (Kasten + 96), keine
+  Teleports hinein, kein Fallschaden drinnen. Geheimer Eingang von unten: Ducken + Rechtsklick auf den Geheimgang-Block.
+  Befehle: `/kastell [geheimgang|rueckweg|ankunft|schaetze|besitzer add|remove <spieler>|info]`.
+- Einfügen: `sim/kastell-einfuegen.ts`. Prüfen: `npx tsx sim/test-kastell.ts` (Testwelt mit eingefügter Zitadelle).
+- Sicherung des Nethers vor dem Umbau: `~/.cache/bernard-backup/vor-kastell-20261217-1213`.
+
 ## Wie es funktioniert
 
 - Das Item ist Papier mit `item_model = bernard:zipfelmuetze` und `equippable` (Kopf) ohne Rüstungstextur.

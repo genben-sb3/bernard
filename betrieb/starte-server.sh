@@ -9,7 +9,7 @@ JAVA=.tools/java/bin/java
 laeuft() { pgrep -f -- "$1" >/dev/null || return 1; }
 if ! laeuft "[p]aper.jar --nogui"; then
   # Umleitungen am ganzen Unterprozess, sonst hält er die Ausgabe dieses Skripts offen und es kehrt nicht zurück
-  (cd server-spiel && exec setsid nice -n 10 ../$JAVA -Xmx2G -jar ../server/paper.jar --nogui) > server-spiel/logs/konsole.log 2>&1 < /dev/null &
+  (cd server-spiel && exec setsid nice -n 10 ../$JAVA -Xmx3G -jar ../server/paper.jar --nogui) > server-spiel/logs/konsole.log 2>&1 < /dev/null &
   echo "Paper startet …"
 fi
 for i in $(seq 1 60); do (exec 3<>/dev/tcp/127.0.0.1/25567) 2>/dev/null && break; sleep 2; done

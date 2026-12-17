@@ -66,3 +66,10 @@ tod:
 # KI-Begleiter: reisen automatisch mit ihrem Spieler (Zufallsteleport, Home, Elytra, /spawn). Bot-Anmeldename: Spieler-UUID
 ki_begleiter:
   Claude: 329ae685-4687-49a9-accc-bb05d3af946a   # BoyBen2026
+
+# Das Kastell (Wyvern-Zitadelle) über dem Bedrock-Dach des Nethers. Nur die Besitzer kommen hinein und dürfen bauen,
+# im Luftraum drumherum gleitet niemand sonst. Geheimgang/Rückweg/Ankunft setzt man im Spiel mit /kastell.
+kastell:
+  kasten: [-205, 128, -156, 204, 511, 156]   # minX minY minZ maxX maxY maxZ im Nether
+  besitzer:
+    - 329ae685-4687-49a9-accc-bb05d3af946a   # BoyBen2026

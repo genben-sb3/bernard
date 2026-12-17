@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Bernard: Nether mit Bauraum bis y 511, für die Zitadelle über dem Bedrock-Dach",
+    "min_format": [101, 0],
+    "max_format": [101, 1]
+  }
+}

@@ -63,6 +63,9 @@ commands:
   farm:
     description: Redstone-Farmen bauen (für KI-Bots wie Claude und OPs)
     usage: /farm liste | material <id> | bauen <id>
+  kastell:
+    description: Für die Besitzer des Kastells
+    usage: /kastell [geheimgang|rueckweg|ankunft|schaetze|besitzer add|remove <spieler>|info]
 permissions:
   bernard.nametag:
     description: Namensschilder ändern
